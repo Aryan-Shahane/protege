@@ -4,6 +4,7 @@ import { api } from "./api.js";
 import AuthPage from "./AuthPage.jsx";
 import ConceptPage from "./ConceptPage.jsx";
 import Feedback, { LatestFeedback } from "./Feedback.jsx";
+import ExamPlan from "./ExamPlan.jsx";
 import MapPage from "./MapPage.jsx";
 import NewCourse from "./NewCourse.jsx";
 import ReviewMap from "./ReviewMap.jsx";
@@ -66,7 +67,7 @@ export default function App() {
           <Route path="teach" element={<Teach />} />
           <Route path="feedback" element={<LatestFeedback />} />
           <Route path="feedback/:sessionId" element={<Feedback />} />
-          <Route path="exam" element={<ComingSoon title="Exam plan" />} />
+          <Route path="exam" element={<ExamPlan />} />
           <Route path="settings" element={<Settings />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
