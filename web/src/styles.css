@@ -84,7 +84,7 @@ textarea.input { resize: vertical; min-height: 96px; }
 .wordmark { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-size: 28px; letter-spacing: -0.01em; }
 .wordmark svg { display: block; }
 .navpills { display: flex; gap: 2px; border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
-.navpills a { text-decoration: none; padding: 8px 14px; border-radius: 999px; color: var(--muted); font-size: 14px; }
+.navpills a { white-space: nowrap; text-decoration: none; padding: 8px 14px; border-radius: 999px; color: var(--muted); font-size: 14px; }
 .navpills a .num { font-family: "JetBrains Mono", monospace; font-size: 11px; margin-right: 6px; color: var(--faint); }
 .navpills a.active { background: var(--s2); color: var(--text); }
 .navpills a.active .num { color: var(--ink); }
@@ -118,4 +118,20 @@ textarea.input { resize: vertical; min-height: 96px; }
   .nav { flex-wrap: wrap; padding: 16px 20px; }
   .page, .page-narrow { padding: 28px 20px 64px; }
   .h-display { font-size: 40px; }
+}
+
+/* F1 · Auth, course setup, nav extras */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pill { background: transparent; cursor: pointer; font-size: 14px; }
+.pill-on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.course-switch { appearance: none; background: transparent; padding: 8px 14px; cursor: pointer; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.course-switch option { background: var(--s1); color: var(--text); text-transform: none; }
+.auth { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
+.auth-story { padding: 36px 56px 48px; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; border-right: 1px solid var(--line); }
+.auth-form { display: flex; align-items: center; justify-content: center; padding: 48px; background: var(--s1); }
+.auth-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; color: var(--muted); }
+.auth-steps .mono { color: var(--ink); margin-right: 10px; }
+@media (max-width: 960px) {
+  .auth { grid-template-columns: 1fr; }
+  .auth-story { border-right: 0; border-bottom: 1px solid var(--line); padding: 28px 20px; }
 }

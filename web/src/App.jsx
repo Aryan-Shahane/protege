@@ -1,36 +1,67 @@
 import { useEffect, useState } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { api } from "./api.js";
-import { ThemeToggle, Wordmark } from "./ui.jsx";
+import AuthPage from "./AuthPage.jsx";
+import NewCourse from "./NewCourse.jsx";
+import Settings from "./Settings.jsx";
+import Shell from "./Shell.jsx";
+import { SessionProvider, useSession } from "./session.jsx";
+import { HeadBar, Loading } from "./ui.jsx";
 
+// Sends a signed-in student to their most recent course, or to course setup.
 function Home() {
-  const [health, setHealth] = useState(null);
+  const [target, setTarget] = useState(null);
   useEffect(() => {
-    api("/health").then(setHealth).catch(() => setHealth({ ok: false }));
+    api("/courses").then((courses) => {
+      const last = courses[courses.length - 1];
+      setTarget(last ? `/c/${last.id}/map` : "/courses/new");
+    });
   }, []);
+  return target ? <Navigate to={target} replace /> : <Loading />;
+}
+
+function RequireUser({ children }) {
+  const { user } = useSession();
+  if (user === undefined) return <Loading />;
+  if (!user) return <Navigate to="/signin" replace />;
+  return children;
+}
+
+function GuestOnly({ children }) {
+  const { user } = useSession();
+  if (user === undefined) return <Loading />;
+  if (user) return <Navigate to="/" replace />;
+  return children;
+}
+
+function ComingSoon({ title }) {
   return (
-    <>
-      <header className="nav">
-        <Wordmark />
-        <ThemeToggle />
-      </header>
-      <main className="page-narrow">
-        <p className="mono">Scaffold</p>
-        <h1 className="h-display">
-          Learn it by <span className="acc">teaching</span> it.
-        </h1>
-        <p className="muted">
-          API: {health === null ? "checking…" : health.ok ? `connected (AI: ${health.ai_provider})` : "not reachable"}
-        </p>
-      </main>
-    </>
+    <main className="page">
+      <HeadBar title={title} />
+      <div className="empty">This screen arrives with a later feature.</div>
+    </main>
   );
 }
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="*" element={<Home />} />
-    </Routes>
+    <SessionProvider>
+      <Routes>
+        <Route path="/signin" element={<GuestOnly><AuthPage mode="signin" /></GuestOnly>} />
+        <Route path="/signup" element={<GuestOnly><AuthPage mode="signup" /></GuestOnly>} />
+        <Route path="/" element={<RequireUser><Home /></RequireUser>} />
+        <Route path="/courses/new" element={<RequireUser><NewCourse /></RequireUser>} />
+        <Route path="/c/:courseId" element={<RequireUser><Shell /></RequireUser>}>
+          <Route index element={<Navigate to="map" replace />} />
+          <Route path="map" element={<ComingSoon title="Your understanding map" />} />
+          <Route path="upload" element={<ComingSoon title="Upload materials" />} />
+          <Route path="teach" element={<ComingSoon title="Teach Sam" />} />
+          <Route path="feedback" element={<ComingSoon title="Feedback" />} />
+          <Route path="exam" element={<ComingSoon title="Exam plan" />} />
+          <Route path="settings" element={<Settings />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </SessionProvider>
   );
 }
