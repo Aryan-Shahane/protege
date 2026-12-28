@@ -30,14 +30,17 @@ You can rename them. The avatars are original art made of simple shapes.
 3. **You answer**, typing or out loud with **Speak** (your browser turns speech into text you can edit before sending). If it's too short, the student looks puzzled and asks again. If it contains a common misconception, they question it. If you just paste your notes, they ask you to say it your own way.
 4. **Your answer lands.** That student pops a *Got it!*, and everyone with a question left raises a hand.
 5. **You call on someone**, in any order, or hit **Pick for me**. The order matters: students build on what you've already told the class. Call on Rafa after Juno and he reuses your example: *"Okay, take your example: … What changes if…"*
-6. **Mix-ups come back.** If the class picked up a misconception from you earlier, Juno reads it back from their notes (*"I wrote this down: … That's right, isn't it?"*). Correct it and it's marked fixed; agree and it stays in their notes.
-7. **Class dismissed** once everyone has asked. Feedback shows which student understood each dimension ("Rafa got it", "Juno half gets it").
+6. **Mix-ups come back.** If the class picked up a misconception from you earlier, Juno reads it back from their notes (*"I wrote this down: … That's right, isn't it?"*). Correct it with the right idea and it's marked fixed. Just saying "no" gets *"so what should it say instead?"*; agreeing keeps it in their notes.
+7. **Classmates disagree.** Wren believes a common mix-up and Rafa doesn't: *"Wren thinks “Failing to reject proves the null.” I say that's wrong. Who's right, and why?"* Settle it with a reason. Side with the wrong one and the class learns the mix-up from you.
+8. **Class dismissed** once everyone has asked. Feedback shows which student understood each dimension ("Rafa got it", "Juno half gets it").
+
+![Rafa and Wren disagree, and you settle it](docs/screens/classroom-debate.png)
 
 ![Juno builds on your definition, after you corrected a mix-up from their notes](docs/screens/classroom-builds-on.png)
 
 ![A short answer leaves Rafa confused, so he asks you to explain it differently](docs/screens/classroom-confused.png)
 
-Students never grade you. Scores still come from the separate evaluator, with quotes from your explanation as evidence. Answers copied word for word from your notes can't earn more than *partial*.
+Students never grade you. Scores still come from the separate evaluator, with quotes from your explanation as evidence. Only your own words are scored: runs of seven or more words copied from your notes are left out, so a pasted definition earns nothing while your own explanation around it still counts.
 
 ![Feedback shows which student got each dimension](docs/screens/classroom-feedback.png)
 
@@ -60,8 +63,9 @@ The map's **Your class** card shows each student's face and grade, plus the clas
   - `GET /api/classroom`, `PATCH /api/classroom/students/{key}`.
   - `GET /api/courses/{id}/classroom`: memories, forgetting, mix-ups, XP, each student's grade and the class average.
 - `POST /api/sessions/{id}/call` calls on a student with a raised hand. The student builds on your earlier answers.
-- A "settle" question: when an open misconception exists on this concept or one it builds on, Juno reads it back for you to correct.
-- Copy check: a student asks you to rephrase when an answer matches your notes word for word, and the evaluator caps copied answers at partial.
+- A "settle" question: when an open misconception exists on this concept or one it builds on, Juno reads it back for you to correct. A correction only counts if it explains the right idea, not just "no".
+- A "debate" question: two students argue over one of the concept's known mix-ups. Siding with the wrong one opens it as a class mix-up. Reviews skip it.
+- Copy check: a student asks you to rephrase when an answer matches your notes word for word, and the evaluator scores only the words you wrote yourself.
 - Session responses now include `current` (who has the floor), `hands` (who's waiting), and a `speaker` on every message.
 - New table `ClassStudent` stores the names you give the students.
 - The mock AI waits for you to call on someone instead of moving straight to the next question.
@@ -75,7 +79,7 @@ The map's **Your class** card shows each student's face and grade, plus the clas
 - A new **Class** tab in the nav, and wording across the app that talks about teaching the class.
 
 **Tests**
-- `test_classroom.py` covers calling on students in any order, building on answers, mix-up read-backs, copied answers, forgetting, grades and renaming.
+- `test_classroom.py` covers calling on students in any order, building on answers, mix-up read-backs, debates, copied answers, forgetting, grades and renaming.
 - The existing tests now call on the next raised hand.
 
 ## Run it
@@ -86,6 +90,6 @@ Setup is the same as on main. See [Run it locally](https://github.com/Aryan-Shah
 
 - Does picking who goes next feel fun, or like an extra click? A setting could let the class pick automatically.
 - Do letter grades motivate, or start to feel like being graded yourself?
-- Should students also disagree with each other, not just read back your mix-ups?
+- How smart can the mock checks get before a real model takes over? Right now "explains the right idea" means mentioning the concept's key terms.
 - Would a real model play four personalities convincingly, or should each student be a separate prompt?
 - Browser speech recognition in Chrome sends audio to Google. A production version would use Azure Speech instead.
