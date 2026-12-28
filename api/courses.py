@@ -17,6 +17,7 @@ class CourseIn(BaseModel):
     name: str = PField(min_length=1, max_length=80)
     subject: str = ""
     unit: str = ""
+    mode: str = PField(default="class", pattern="^(class|self)$")
     exam_name: str = ""
     exam_date: Optional[date] = None
     hours_per_day: float = PField(default=1.0, ge=0.25, le=12)

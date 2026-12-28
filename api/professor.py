@@ -14,6 +14,7 @@ from sqlmodel import Session, select
 
 import mock_professor
 import pasttests
+import starters
 from ai import get_ai
 from auth import current_user
 from classroom import roster
@@ -65,7 +66,8 @@ def lecture_payload(db: Session, lec: Lecture) -> dict:
     return {
         "id": lec.id,
         "course_id": lec.course_id,
-        "concept": {"id": c.id, "name": c.name, "summary": c.summary, "source_material_id": c.source_material_id, "source_page": c.source_page},
+        "concept": {"id": c.id, "name": c.name, "summary": c.summary, "source_material_id": c.source_material_id, "source_page": c.source_page,
+                    "links": starters.practice_links(c)},
         "professor": mock_professor.PROFESSOR,
         "script": json.loads(lec.script_json),
         "asked": json.loads(lec.asked_json),

@@ -120,6 +120,7 @@ def session_payload(db: Session, s: TeachSession) -> dict:
         "debate": {k: state["debate"][k] for k in ("claimer", "doubter")} if state.get("debate") else None,
         **_board(ctx, state),
         "source": ctx["source"],
+        "links": ctx.get("links", []),
     }
 
 

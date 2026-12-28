@@ -211,7 +211,9 @@ STATS_HYPOTHESIS = {
     ],
 }
 
-PACKS = [STATS_HYPOTHESIS]
+from pack_coding import CODING_PATTERNS  # noqa: E402
+
+PACKS = [STATS_HYPOTHESIS, CODING_PATTERNS]
 
 
 def pack_by_key(key: str):

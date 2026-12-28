@@ -27,7 +27,10 @@ def init_db() -> None:
 
 # Columns added after a table first shipped. create_all doesn't alter existing
 # tables, so add them here (Alembic migrations replace this on Postgres).
-_LATER_COLUMNS = {"material": {"role": "VARCHAR NOT NULL DEFAULT 'slides'"}}
+_LATER_COLUMNS = {
+    "material": {"role": "VARCHAR NOT NULL DEFAULT 'slides'"},
+    "course": {"mode": "VARCHAR NOT NULL DEFAULT 'class'"},
+}
 
 
 def _add_missing_columns() -> None:

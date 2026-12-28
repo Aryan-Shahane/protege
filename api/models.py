@@ -36,6 +36,7 @@ class Course(SQLModel, table=True):
     exam_date: Optional[date] = None
     hours_per_day: float = 1.0
     map_confirmed: bool = False
+    mode: str = "class"  # class (for a class you're taking) | self (learning on your own)
     created_at: datetime = Field(default_factory=utcnow)
 
 

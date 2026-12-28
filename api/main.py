@@ -13,6 +13,7 @@ import planner
 import challenges
 import pasttests
 import professor
+import starters
 import plans
 import classroom
 import materials
@@ -48,6 +49,7 @@ app.include_router(plans.router)
 app.include_router(classroom.router)
 app.include_router(professor.router)
 app.include_router(pasttests.router)
+app.include_router(starters.router)
 
 
 @app.get("/api/health")
