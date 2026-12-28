@@ -6,6 +6,8 @@ This branch is a separate take on protégé. Instead of explaining a concept to 
 
 > This is a standalone experiment and is not planned for merging into `main`. For the product itself, see the [README on main](https://github.com/Aryan-Shahane/protege/tree/main#readme).
 
+![The classroom: Sam just got your answer, and every student with a question left has a hand up](docs/screens/classroom-hands-up.png)
+
 ---
 
 ## The class
@@ -30,9 +32,15 @@ You can rename them. The avatars are original art made of simple shapes.
 5. **You call on someone**, in any order, or hit **Pick for me**.
 6. **Class dismissed** once everyone has asked. Feedback shows which student understood each dimension ("Rafa got it", "Juno half gets it").
 
+![A short answer leaves Rafa confused, so he asks you to explain it differently](docs/screens/classroom-confused.png)
+
 Students never grade you. Scores still come from the separate evaluator, with quotes from your explanation as evidence.
 
+![Feedback shows which student got each dimension](docs/screens/classroom-feedback.png)
+
 ## The Class page
+
+![The Class page: level, XP, and what each student remembers in your words](docs/screens/classroom-class-page.png)
 
 - **Class level and XP.** A student gains 10 xp when they fully get a concept from you, and 4 when it's still shaky.
 - **What each student remembers,** in your own words, marked *Remembers*, *Shaky*, or *Getting fuzzy*.
