@@ -45,6 +45,9 @@ def list_courses(user: User = Depends(current_user), session: Session = Depends(
 
 @router.post("")
 def create_course(body: CourseIn, user: User = Depends(current_user), session: Session = Depends(get_session)):
+    from plans import check_new_course
+
+    check_new_course(session, user)
     course = Course(user_id=user.id, **body.model_dump())
     session.add(course)
     session.commit()

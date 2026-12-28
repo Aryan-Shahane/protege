@@ -110,3 +110,32 @@ def evaluate(ctx, messages):
             if any(re.search(p, m["text"], re.I) for p in mc["patterns"]):
                 found.append({"key": mc["key"], "label": mc["label"], "evidence": clip(m["text"], 200)})
     return {"dims": dims, "misconceptions": found, "rubric_version": RUBRIC_VERSION}
+
+
+# ---------------------------------------------------------------- second check (F11)
+#
+# A challenged mark gets an independent second run. The first pass scores each
+# dimension from the answers to its own question; the second reads the whole
+# transcript, so credit for an idea stated in the "wrong" answer still counts.
+
+_TARGETS = {"C": "define", "A": "apply", "R": "whatif", "T": "transfer"}
+_FNS = {"C": comprehension, "A": application, "R": reasoning, "T": transfer}
+_RANK = {"not_yet": 0, "partial": 1, "shown": 2}
+
+
+def second_check(ctx, messages, dimension, current_mark):
+    whole = [dict(m, target=_TARGETS[dimension]) if m["role"] == "student" else m for m in messages]
+    r = _FNS[dimension](ctx, whole)
+    if _RANK[r["mark"]] > _RANK[current_mark]:
+        return {
+            "outcome": "changed",
+            "mark": r["mark"],
+            "note": "A second check read your whole session and found the evidence in another answer. " + r["rationale"],
+            "result": r,
+        }
+    return {
+        "outcome": "upheld",
+        "mark": current_mark,
+        "note": "A second check read your whole session and reached the same result. " + r["rationale"],
+        "result": None,
+    }

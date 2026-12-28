@@ -104,6 +104,9 @@ def start_session(
     if open_s:
         return session_payload(db, open_s)
 
+    from plans import check_new_session
+
+    check_new_session(db, user, body.kind)
     ctx = concept_context(db, concept, body.kind)
     opening = get_ai().sam_open(ctx)
     s = TeachSession(

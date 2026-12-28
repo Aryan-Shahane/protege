@@ -99,7 +99,9 @@ def next_step(db: Session, user: User, course: Course, session: TeachSession | N
                         "href": f"/c/:course/teach?concept={c['id']}&kind=retry",
                     }
 
-    due = due_rechecks(db, user.id, course.id)
+    from plans import is_paid
+
+    due = due_rechecks(db, user.id, course.id) if is_paid(user) else []
     if due and due[0].concept_id in by_id:
         c = by_id[due[0].concept_id]
         return {
@@ -137,7 +139,9 @@ def next_step(db: Session, user: User, course: Course, session: TeachSession | N
 @router.get("/courses/{course_id}/next")
 def course_next(course_id: int, user: User = Depends(current_user), db: Session = Depends(get_session)):
     course = get_owned_course(course_id, user, db)
-    due = due_rechecks(db, user.id, course.id)
+    from plans import is_paid
+
+    due = due_rechecks(db, user.id, course.id) if is_paid(user) else []
     names = {c.id: c.name for c in db.exec(select(Concept).where(Concept.course_id == course.id)).all()}
     rechecks = []
     for r in due:
@@ -207,6 +211,9 @@ def exam_plan(db: Session, user: User, course: Course, today: date | None = None
 @router.get("/courses/{course_id}/exam-plan")
 def read_exam_plan(course_id: int, user: User = Depends(current_user), db: Session = Depends(get_session)):
     course = get_owned_course(course_id, user, db)
+    from plans import check_exam_plan
+
+    check_exam_plan(user)
     if not db.exec(select(Concept).where(Concept.course_id == course.id)).first():
         raise HTTPException(409, "Build your concept map first.")
     return exam_plan(db, user, course)

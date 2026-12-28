@@ -31,6 +31,9 @@ class MockAI:
     def evaluate(self, ctx, messages):
         return mock_eval.evaluate(ctx, messages)
 
+    def second_check(self, ctx, messages, dimension, current_mark):
+        return mock_eval.second_check(ctx, messages, dimension, current_mark)
+
 
 class AzureOpenAI:
     name = "azure"

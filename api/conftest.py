@@ -9,6 +9,7 @@ _tmp = tempfile.mkdtemp(prefix="protege-test-")
 os.environ["PROTEGE_DATA_DIR"] = _tmp
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(_tmp) / 'test.db'}"
 os.environ["AI_PROVIDER"] = "mock"
+os.environ["PROTEGE_PLAN_LIMITS"] = "off"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

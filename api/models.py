@@ -146,3 +146,22 @@ class Recheck(SQLModel, table=True):
     session_id: Optional[int] = None
     passed: Optional[bool] = None
     created_at: datetime = Field(default_factory=utcnow)
+
+
+# F11 · A student disputes one dimension's result
+
+class Challenge(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    session_id: int = Field(foreign_key="teachsession.id", index=True)
+    evaluation_id: int = Field(foreign_key="evaluation.id")
+    dimension: str
+    reason: str
+    quote: str = ""
+    status: str = "under_review"  # under_review | upheld | changed
+    old_mark: str = ""
+    new_mark: str = ""
+    note: str = ""
+    human_review: bool = False  # sampled for a person on the team to check
+    created_at: datetime = Field(default_factory=utcnow)
+    resolved_at: Optional[datetime] = None

@@ -8,7 +8,8 @@ from context import concept_context
 from courses import get_owned_course
 from db import get_session
 from mastery import DIMENSION_NAMES, DIMENSIONS
-from models import Concept, Evaluation, Message, Misconception, TeachSession, User, utcnow
+from challenges import challenge_status
+from models import Concept, Evaluation, Message, Misconception, Recheck, TeachSession, User, utcnow
 
 router = APIRouter(prefix="/api", tags=["feedback"])
 
@@ -82,6 +83,13 @@ def _next(db: Session, s: TeachSession, user: User | None):
     return next_step(db, user, db.get(Course, s.course_id), s)
 
 
+def _recheck_due(db: Session, s: TeachSession):
+    r = db.exec(
+        select(Recheck).where(Recheck.user_id == s.user_id, Recheck.concept_id == s.concept_id, Recheck.done_at == None)  # noqa: E711
+    ).first()
+    return r.due_at if r else None
+
+
 def feedback_payload(db: Session, s: TeachSession, user: User | None = None) -> dict:
     concept = db.get(Concept, s.concept_id)
     evals = db.exec(
@@ -125,6 +133,8 @@ def feedback_payload(db: Session, s: TeachSession, user: User | None = None) -> 
         ],
         "rubric_version": evals[0].rubric_version if evals else "",
         "next": _next(db, s, user),
+        "challenges": challenge_status(db, s.id),
+        "recheck_due": _recheck_due(db, s),
     }
 
 
