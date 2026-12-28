@@ -7,6 +7,7 @@ where Azure OpenAI plugs in; it isn't connected yet.
 import os
 
 import mock_ai
+import mock_eval
 
 
 class MockAI:
@@ -26,6 +27,9 @@ class MockAI:
 
     def hint(self, ctx, state):
         return mock_ai.hint(ctx, state)
+
+    def evaluate(self, ctx, messages):
+        return mock_eval.evaluate(ctx, messages)
 
 
 class AzureOpenAI:

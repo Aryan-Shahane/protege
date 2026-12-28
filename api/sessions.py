@@ -175,4 +175,7 @@ def end_session(session_id: int, user: User = Depends(current_user), db: Session
         s.ended_at = utcnow()
         db.add(s)
         db.commit()
+        from feedback import run_evaluation
+
+        run_evaluation(db, s)
     return session_payload(db, s)

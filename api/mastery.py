@@ -6,15 +6,25 @@ it unlocks once every prerequisite is explained.
 """
 from sqlmodel import Session, select
 
-from models import Concept, Prereq
+from models import Concept, Evaluation, Prereq
 
 DIMENSIONS = ["C", "A", "R", "T"]
 DIMENSION_NAMES = {"C": "Comprehension", "A": "Application", "R": "Reasoning", "T": "Transfer"}
 
 
 def dimension_marks(session: Session, user_id: int, concept_ids: list[int]) -> dict[int, dict]:
-    """Latest mark per dimension for each concept. Evaluations arrive with F6."""
-    return {cid: {d: "not_yet" for d in DIMENSIONS} for cid in concept_ids}
+    """Latest mark per dimension for each concept, from the evaluator."""
+    marks = {cid: {d: "not_yet" for d in DIMENSIONS} for cid in concept_ids}
+    if not concept_ids:
+        return marks
+    rows = session.exec(
+        select(Evaluation)
+        .where(Evaluation.user_id == user_id, Evaluation.concept_id.in_(concept_ids), Evaluation.superseded == False)  # noqa: E712
+        .order_by(Evaluation.created_at, Evaluation.id)
+    ).all()
+    for e in rows:  # later rows overwrite earlier ones
+        marks[e.concept_id][e.dimension] = e.mark
+    return marks
 
 
 def is_explained(marks: dict) -> bool:
