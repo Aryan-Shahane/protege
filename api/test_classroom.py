@@ -251,3 +251,40 @@ def test_reviews_have_no_debate(client):
         db.commit()
     s = client.post(f"/api/concepts/{ids['sampling-distributions']}/sessions", json={"kind": "recheck"}, headers=h).json()
     assert [p["key"] for p in s["progress"]] == ["define", "apply"] and s["debate"] is None
+
+
+def _board(r):
+    return [(e["key"], e["student"], e["source"], e["status"]) for e in r["board"]]
+
+
+def test_mixup_board_pins_what_students_say(client):
+    h, c, ids = setup(client)
+    s, say, call = _start(client, h, ids["sampling-distributions"])
+    assert s["board"] == [] and [w["key"] for w in s["watch"]] == ["one-sample-is-sampling-dist"]
+    say(GOOD_SD[0])
+    call("sam")
+    # Your answer has the mix-up in it: Sam asks about it and it goes up on the board.
+    r = say("Yes, one sample is a sampling distribution of the data.")
+    assert _board(r) == [("one-sample-is-sampling-dist", "sam", "answer", "open")] and r["watch"] == []
+    r = say(GOOD_SD[1])  # you explain what's right
+    assert _board(r) == [("one-sample-is-sampling-dist", "sam", "answer", "cleared")]
+
+
+def test_mixup_board_debate_and_kept(client):
+    h, c, ids = setup(client)
+    s, say, call, r = _to_debate(client, h, ids)
+    assert _board(r) == [("one-sample-is-sampling-dist", "wren", "debate", "open")]
+    r = say("Wren is right, yes.")
+    assert _board(r)[0][3] == "kept"
+
+
+def test_mixup_board_read_back_goes_up_when_juno_says_it(client):
+    h, c, ids = setup(client)
+    teach(client, h, ids["sampling-distributions"], MIXUP_SD)
+    s, say, call = _start(client, h, ids["sampling-distributions"])
+    assert s["board"] == []  # not said yet
+    r = say(GOOD_SD[0])
+    r = call("juno")
+    assert _board(r) == [("one-sample-is-sampling-dist", "juno", "notes", "open")]
+    r = say("Yes, that's right.")
+    assert _board(r)[0][3] == "kept"
