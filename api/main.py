@@ -6,7 +6,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 import auth
+import concepts
 import courses
+import materials
 from db import init_db
 
 
@@ -28,6 +30,8 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(courses.router)
+app.include_router(materials.router)
+app.include_router(concepts.router)
 
 
 @app.get("/api/health")

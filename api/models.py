@@ -35,4 +35,44 @@ class Course(SQLModel, table=True):
     exam_name: str = ""
     exam_date: Optional[date] = None
     hours_per_day: float = 1.0
+    map_confirmed: bool = False
     created_at: datetime = Field(default_factory=utcnow)
+
+
+# F2 · Uploaded course materials
+
+class Material(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    course_id: int = Field(foreign_key="course.id", index=True)
+    filename: str
+    kind: str  # pdf | text | image | paste | sample
+    status: str = "ready"  # ready | needs_ocr | empty
+    stored_path: str = ""
+    pages_json: str = "[]"  # JSON list of page texts
+    page_count: int = 0
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+# F3 · Concept map
+
+class Concept(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    course_id: int = Field(foreign_key="course.id", index=True)
+    key: str  # stable slug, e.g. "p-values"
+    name: str
+    summary: str = ""
+    group_index: int = 0
+    group_label: str = ""
+    position: int = 0
+    pack_key: str = ""  # set when the concept comes from a curated course pack
+    keywords: str = ""  # comma-separated, used by the generic rubric
+    source_material_id: Optional[int] = Field(default=None, foreign_key="material.id")
+    source_page: Optional[int] = None
+    source_quote: str = ""
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class Prereq(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    concept_id: int = Field(foreign_key="concept.id", index=True)
+    requires_id: int = Field(foreign_key="concept.id")
