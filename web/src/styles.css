@@ -217,3 +217,24 @@ a.concept-card:hover { border-color: var(--line-strong); }
 .hour-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 16px; }
 .hour-pick button { background: transparent; border: 1px solid var(--line-strong); color: var(--muted); border-radius: 999px; padding: 8px 0; font: 500 13px "Inter Tight", sans-serif; cursor: pointer; }
 .hour-pick button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent-edge); }
+
+/* F11 · Challenge */
+.challenge-note { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; }
+.overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); display: grid; place-items: center; padding: 24px; z-index: 50; }
+textarea.input { resize: vertical; font-family: inherit; line-height: 1.5; }
+
+/* F12 · Plans */
+.plan-badge { text-decoration: none; color: var(--muted); white-space: nowrap; }
+.plan-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 36px 0 16px; }
+.plan-list { list-style: none; padding: 0; margin: 18px 0 24px; display: grid; gap: 10px; }
+.plan-list li::before { content: "\2014"; margin-right: 10px; opacity: 0.5; }
+.faq-row { display: grid; grid-template-columns: 1fr 1.6fr; gap: 24px; padding: 20px 0; border-top: 1px solid var(--line); }
+@media (max-width: 860px) { .plan-cards, .faq-row { grid-template-columns: 1fr; } }
+/* Keep the nav on one line when the plan badge is showing */
+@media (max-width: 1280px) {
+  .nav .tt-label { display: none; }
+  .nav .theme-toggle { padding: 8px 10px; }
+  .course-switch { max-width: 170px; }
+  .plan-badge { letter-spacing: 0.06em; padding: 6px 10px; }
+  .nav > .row { gap: 8px; }
+}

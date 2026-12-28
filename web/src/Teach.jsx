@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "./api.js";
+import { LimitNotice } from "./Plans.jsx";
 import { useCourse } from "./Shell.jsx";
 import { HeadBar, Loading } from "./ui.jsx";
 
@@ -58,6 +59,7 @@ export default function Teach() {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [limited, setLimited] = useState(false);
   const bottomRef = useRef(null);
   const elapsed = useElapsed(s?.started_at);
 
@@ -72,7 +74,10 @@ export default function Teach() {
         : api(`/courses/${course.id}/sessions/active`);
     load
       .then((res) => setS(res))
-      .catch((err) => setError(err.message))
+      .catch((err) => {
+        setError(err.message);
+        setLimited(err.data?.code === "plan_limit");
+      })
       .finally(() => setChecked(true));
   }, [conceptId, sessionId, kind, course.id]);
 
@@ -117,7 +122,11 @@ export default function Teach() {
     return (
       <main className="page" style={{ maxWidth: 880 }}>
         <HeadBar title="Teach Sam" />
-        <div className="empty">{error || "Couldn't open this session."} <Link to={`/c/${course.id}/map`}>Back to the map</Link></div>
+        limited ? (
+          <LimitNotice message={error} />
+        ) : (
+          <div className="empty">{error || "Couldn't open this session."} <Link to={`/c/${course.id}/map`}>Back to the map</Link></div>
+        )
       </main>
     );
   }

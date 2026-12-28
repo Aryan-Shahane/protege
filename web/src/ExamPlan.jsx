@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "./api.js";
+import { LimitNotice } from "./Plans.jsx";
 import { useCourse } from "./Shell.jsx";
 import { Dims, HeadBar, Loading } from "./ui.jsx";
 
@@ -22,6 +23,7 @@ export default function ExamPlan() {
   const { course, setCourse } = useCourse();
   const [plan, setPlan] = useState(null);
   const [error, setError] = useState("");
+  const [limited, setLimited] = useState(false);
 
   const load = () =>
     api(`/courses/${course.id}/exam-plan`)
@@ -29,7 +31,10 @@ export default function ExamPlan() {
         setPlan(p);
         setError("");
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => {
+        setError(e.message);
+        setLimited(e.data?.code === "plan_limit");
+      });
 
   useEffect(() => {
     load();
@@ -41,9 +46,13 @@ export default function ExamPlan() {
     return (
       <main className="page" style={{ maxWidth: 880 }}>
         <HeadBar title={<>Exam <span className="acc">plan</span></>} />
-        <div className="empty">
-          {error} <Link to={`/c/${course.id}/upload`}>Upload materials</Link>
-        </div>
+        {limited ? (
+          <LimitNotice message={error} />
+        ) : (
+          <div className="empty">
+            {error} <Link to={`/c/${course.id}/upload`}>Upload materials</Link>
+          </div>
+        )}
       </main>
     );
   }

@@ -5,6 +5,7 @@ import AuthPage from "./AuthPage.jsx";
 import ConceptPage from "./ConceptPage.jsx";
 import Feedback, { LatestFeedback } from "./Feedback.jsx";
 import ExamPlan from "./ExamPlan.jsx";
+import Plans from "./Plans.jsx";
 import MapPage from "./MapPage.jsx";
 import NewCourse from "./NewCourse.jsx";
 import ReviewMap from "./ReviewMap.jsx";
@@ -58,6 +59,7 @@ export default function App() {
         <Route path="/signup" element={<GuestOnly><AuthPage mode="signup" /></GuestOnly>} />
         <Route path="/" element={<RequireUser><Home /></RequireUser>} />
         <Route path="/courses/new" element={<RequireUser><NewCourse /></RequireUser>} />
+        <Route path="/plans" element={<RequireUser><Plans /></RequireUser>} />
         <Route path="/c/:courseId" element={<RequireUser><Shell /></RequireUser>}>
           <Route index element={<Navigate to="map" replace />} />
           <Route path="map" element={<MapPage />} />

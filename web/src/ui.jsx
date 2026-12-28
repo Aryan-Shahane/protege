@@ -36,7 +36,7 @@ export function ThemeToggle() {
         <circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" strokeWidth="1.5" />
         <path d="M6 1a5 5 0 0 1 0 10z" fill="currentColor" />
       </svg>
-      {next === "light" ? "Light" : "Dark"}
+      <span className="tt-label">{next === "light" ? "Light" : "Dark"}</span>
     </button>
   );
 }

@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate, useParams } from "react-router-dom";
 import { api } from "./api.js";
+import { PlanBadge } from "./Plans.jsx";
 import { useSession } from "./session.jsx";
 import { Loading, ThemeToggle, Wordmark } from "./ui.jsx";
 
@@ -69,6 +70,7 @@ export default function Shell() {
             ))}
             <option value="new">+ New course</option>
           </select>
+          <PlanBadge />
           <ThemeToggle />
           <NavLink to={`/c/${course.id}/settings`} className="avatar" aria-label="Settings">
             {initials(user?.name)}

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "./api.js";
+import { LimitNotice } from "./Plans.jsx";
 import { ThemeToggle, Wordmark } from "./ui.jsx";
 
 const SUBJECTS = ["Statistics", "Computer science", "Calculus", "Physics", "Chemistry", "Biology", "Other"];
@@ -10,6 +11,7 @@ export default function NewCourse() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: "", subject: "Statistics", unit: "", exam_name: "", exam_date: "" });
   const [error, setError] = useState("");
+  const [limited, setLimited] = useState(false);
   const [busy, setBusy] = useState(false);
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
@@ -23,6 +25,7 @@ export default function NewCourse() {
       navigate(`/c/${course.id}/upload`);
     } catch (err) {
       setError(err.message);
+      setLimited(err.data?.code === "plan_limit");
       setBusy(false);
     }
   }
@@ -76,7 +79,7 @@ export default function NewCourse() {
               <input id="date" type="date" className="input" value={form.exam_date} onChange={set("exam_date")} />
             </div>
           </div>
-          {error && <p className="error" role="alert">{error}</p>}
+          {error && (limited ? <LimitNotice message={error} /> : <p className="error" role="alert">{error}</p>)}
           <div className="spread" style={{ marginTop: 8 }}>
             <span className="faint small">Next: upload your materials.</span>
             <button className="btn btn-primary" disabled={busy}>

@@ -3,9 +3,11 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { api } from "./api.js";
 import { useCourse } from "./Shell.jsx";
+import ChallengeDialog from "./ChallengeDialog.jsx";
 import { Dims, HeadBar, Loading } from "./ui.jsx";
 
 const MARK = { shown: ["Shown", "ok"], partial: ["Partial", "warn"], not_yet: ["Not yet", ""] };
+const CHALLENGE = { under_review: "Under review", upheld: "Upheld", changed: "Changed" };
 
 // /feedback with no session: open the most recent one.
 export function LatestFeedback() {
@@ -43,10 +45,13 @@ export default function Feedback() {
   const { sessionId } = useParams();
   const [fb, setFb] = useState(null);
   const [error, setError] = useState("");
+  const [challenging, setChallenging] = useState(null);
+
+  const load = () => api(`/sessions/${sessionId}/feedback`).then(setFb).catch((e) => setError(e.message));
 
   useEffect(() => {
     setFb(null);
-    api(`/sessions/${sessionId}/feedback`).then(setFb).catch((e) => setError(e.message));
+    load();
   }, [sessionId]);
 
   if (error) return <main className="page"><div className="empty">{error}</div></main>;
@@ -78,6 +83,16 @@ export default function Feedback() {
                 <div>
                   <p className="muted" style={{ marginTop: 0 }}>{d.rationale}</p>
                   {d.evidence && <blockquote className="quote">“{d.evidence}”</blockquote>}
+                  {fb.challenges[d.key] ? (
+                    <div className="challenge-note">
+                      <span className={`chip ${fb.challenges[d.key].status === "changed" ? "ok" : ""}`}>{CHALLENGE[fb.challenges[d.key].status]}</span>
+                      <span className="muted small">{fb.challenges[d.key].note}</span>
+                    </div>
+                  ) : (
+                    d.mark !== "shown" && (
+                      <button className="btn-link" onClick={() => setChallenging(d)}>Think this is wrong? Challenge it</button>
+                    )
+                  )}
                 </div>
               </article>
             );
@@ -97,7 +112,13 @@ export default function Feedback() {
               ))}
             </div>
           )}
-          <div className="row" style={{ gap: 10 }}>
+          {fb.recheck_due && (
+            <p className="muted small" style={{ margin: 0 }}>
+              Retention recheck scheduled for {new Date(fb.recheck_due).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}.
+            </p>
+          )}
+          <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+            <Link className="btn btn-ghost" to={`/c/${course.id}/teach?concept=${fb.concept.id}&kind=retry`}>Retry session</Link>
             <Link className="btn btn-ghost" to={`/c/${course.id}/teach?session=${fb.session_id}`}>Read the transcript</Link>
             <Link className="btn btn-ghost" to={`/c/${course.id}/map`}>Back to map</Link>
           </div>
@@ -108,6 +129,17 @@ export default function Feedback() {
           </p>
         </aside>
       </div>
+      {challenging && (
+        <ChallengeDialog
+          sessionId={fb.session_id}
+          dim={challenging}
+          onClose={() => setChallenging(null)}
+          onDone={() => {
+            setChallenging(null);
+            load();
+          }}
+        />
+      )}
     </main>
   );
 }
