@@ -44,13 +44,13 @@ export default function AuthPage({ mode }) {
             Learn it by <span className="acc">teaching</span> it.
           </h1>
           <p className="muted" style={{ maxWidth: 460, fontSize: 17, marginTop: 20 }}>
-            Upload your course materials. Explain each concept to Sam, an AI learner who asks the questions a curious
+            Upload your course materials. Teach each concept to a class of AI students who ask the questions a curious
             classmate would. See exactly what you understand before the exam does.
           </p>
         </div>
         <ol className="auth-steps">
           <li><span className="mono">01</span> Upload your slides and notes</li>
-          <li><span className="mono">02</span> Teach Sam one concept at a time</li>
+          <li><span className="mono">02</span> Teach your class one concept at a time</li>
           <li><span className="mono">03</span> Get feedback with your own words as evidence</li>
         </ol>
       </section>

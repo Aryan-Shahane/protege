@@ -11,9 +11,10 @@ export const useCourse = () => useContext(CourseContext);
 
 const TABS = [
   ["map", "01", "Map"],
-  ["teach", "02", "Teach"],
-  ["feedback", "03", "Feedback"],
-  ["exam", "04", "Exam plan"],
+  ["class", "02", "Class"],
+  ["teach", "03", "Teach"],
+  ["feedback", "04", "Feedback"],
+  ["exam", "05", "Exam plan"],
 ];
 
 function initials(name = "") {

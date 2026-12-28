@@ -1,7 +1,8 @@
-// S8 · Teaching session: explain the concept to Sam.
+// S8 · Teaching session: you teach at the front of the class.
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "./api.js";
+import { COLORS, Kid, KidChip, useRoster } from "./Classmate.jsx";
 import { LimitNotice } from "./Plans.jsx";
 import { useCourse } from "./Shell.jsx";
 import { HeadBar, Loading } from "./ui.jsx";
@@ -27,7 +28,7 @@ function PickConcept({ course }) {
   const open = map.concepts.filter((c) => c.status !== "locked");
   return (
     <main className="page" style={{ maxWidth: 880 }}>
-      <HeadBar title={<>Teach <span className="acc">Sam</span></>} meta="Pick a concept" />
+      <HeadBar title={<>Teach the <span className="acc">class</span></>} meta="Pick today's lesson" />
       {open.length === 0 ? (
         <div className="empty">
           No concepts yet. <Link to={`/c/${course.id}/upload`}>Upload materials</Link> to build your map.
@@ -62,6 +63,7 @@ export default function Teach() {
   const [limited, setLimited] = useState(false);
   const bottomRef = useRef(null);
   const elapsed = useElapsed(s?.started_at);
+  const { roster, byKey } = useRoster();
 
   useEffect(() => {
     setS(null);
@@ -82,7 +84,9 @@ export default function Teach() {
   }, [conceptId, sessionId, kind, course.id]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    // Scroll the chat panel only, so the classroom stays in view.
+    const log = bottomRef.current?.parentElement;
+    if (log) log.scrollTo({ top: log.scrollHeight, behavior: "smooth" });
   }, [s?.messages?.length]);
 
   async function act(fn) {
@@ -121,69 +125,144 @@ export default function Teach() {
   if (!s) {
     return (
       <main className="page" style={{ maxWidth: 880 }}>
-        <HeadBar title="Teach Sam" />
-        limited ? (
+        <HeadBar title="Teach the class" />
+        {limited ? (
           <LimitNotice message={error} />
         ) : (
           <div className="empty">{error || "Couldn't open this session."} <Link to={`/c/${course.id}/map`}>Back to the map</Link></div>
-        )
+        )}
       </main>
     );
   }
 
   const active = s.status === "active";
-  const lastSam = active && !s.sam_done ? [...s.messages].reverse().find((m) => m.role === "sam")?.id : null;
+  const waiting = active && !s.sam_done && !s.current && s.hands.length > 0;
+  const hands = new Set(s.hands.map((h) => h.student));
+  const last = [...s.messages].reverse().find((m) => m.role === "sam");
+  const currentQ = s.progress.find((p) => p.status === "current");
+  const askCount = currentQ ? s.messages.filter((m) => m.role === "sam" && m.target === currentQ.key).length : 0;
+  const lastAck = waiting && last && last.speaker !== "class" ? last.speaker : null;
+
+  function moodOf(key) {
+    if (s.sam_done) return "happy";
+    if (s.current === key) return askCount > 1 ? "confused" : "asking";
+    if (lastAck === key) return "happy";
+    const mine = s.progress.filter((p) => p.student === key);
+    if (mine.length && mine.every((p) => p.status === "done")) return "happy";
+    return "idle";
+  }
+
+  function stateLabel(key) {
+    if (s.sam_done) return "Got it";
+    if (s.current === key) return askCount > 1 ? "Still confused" : "Asking";
+    if (hands.has(key)) return "Call on me";
+    const mine = s.progress.filter((p) => p.student === key);
+    if (!mine.length) return "Listening";
+    return mine.every((p) => p.status === "done") ? "Got it" : "Listening";
+  }
+
+  const call = (student) => act(() => api(`/sessions/${s.id}/call`, { method: "POST", body: { student } }));
+  const who = (m) => (m.speaker && m.speaker !== "class" ? byKey[m.speaker] : null);
+  const boardText = currentQ && last?.target === currentQ.key ? last.text : waiting ? "Hands up! Who goes next?" : s.sam_done ? "Class dismissed. Nice teaching." : "";
 
   return (
     <main className="page" style={{ maxWidth: 1180 }}>
-      <HeadBar title={<>Teaching Sam <span className="acc">{s.concept.name}</span></>} meta={elapsed}>
+      <HeadBar title={<>Teaching <span className="acc">{s.concept.name}</span></>} meta={`${s.kind === "recheck" ? "Review · " : ""}${elapsed}`}>
         {active ? (
-          <button className="btn btn-ghost" onClick={end} disabled={busy}>End & see feedback</button>
+          <button className="btn btn-ghost" onClick={end} disabled={busy}>End class & see feedback</button>
         ) : (
           <Link className="btn btn-ghost" to={`/c/${course.id}/feedback/${s.id}`}>See feedback</Link>
         )}
       </HeadBar>
 
       <div className="grid-main">
-        <section className="card chat">
-          <div className="chat-log" aria-live="polite">
-            {s.messages.map((m) => (
-              <div key={m.id} className={`say ${m.role} ${m.id === lastSam ? "now" : ""}`}>
-                <span className="mono who">{m.role === "sam" ? "Sam" : m.role === "hint" ? "Hint" : "You"}</span>
-                <div className="bubble">{m.text}</div>
-              </div>
-            ))}
-            {s.sam_done && active && (
-              <div className="done-note">Sam has asked everything. End the session to see your feedback.</div>
-            )}
-            <div ref={bottomRef} />
-          </div>
+        <div className="stack">
+          <section className="classroom">
+            <div className="board">
+              <span className="board-label">Today's lesson · {s.concept.name}</span>
+              <p className="board-text" key={boardText}>{boardText}</p>
+            </div>
+            <div className="desks">
+              {roster.map((st) => {
+                const up = active && hands.has(st.key);
+                const speaking = s.current === st.key;
+                const inner = (
+                  <>
+                    {lastAck === st.key && <span className="aha">Got it!</span>}
+                    <Kid kid={st.key} color={st.color} mood={moodOf(st.key)} hand={up} size={78} title={st.name} />
+                    <span className="desk-top" />
+                    <span className="desk-name">{st.name}</span>
+                    <span className={`desk-state mono ${up ? "on" : ""}`}>{stateLabel(st.key)}</span>
+                  </>
+                );
+                return up ? (
+                  <button key={st.key} className="desk can-call" onClick={() => call(st.key)} disabled={busy} aria-label={`Call on ${st.name}`}>
+                    {inner}
+                  </button>
+                ) : (
+                  <div key={st.key} className={`desk ${speaking ? "speaking" : ""}`}>{inner}</div>
+                );
+              })}
+            </div>
+            <div className="teacher-spot mono">You · at the front</div>
+          </section>
 
-          {active ? (
-            <form className="composer" onSubmit={send}>
-              <label className="sr-only" htmlFor="answer">Your explanation</label>
-              <textarea
-                id="answer"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) send(e);
-                }}
-                placeholder="Explain it in your own words…"
-                rows={3}
-              />
-              <div className="spread">
-                <button type="button" className="btn-link" disabled={busy} onClick={() => act(() => api(`/sessions/${s.id}/hint`, { method: "POST" }))}>
-                  Need a hint?
-                </button>
-                <button className="btn btn-primary" disabled={busy || !draft.trim()}>Send <span aria-hidden="true">→</span></button>
-              </div>
-              {error && <p className="error" role="alert">{error}</p>}
-            </form>
-          ) : (
-            <div className="composer faint small">This session has ended.</div>
-          )}
-        </section>
+          <section className="card chat">
+            <div className="chat-log" aria-live="polite">
+              {s.messages.map((m) => {
+                const st = who(m);
+                const isNow = active && last && m.id === last.id && s.current;
+                return (
+                  <div key={m.id} className={`say ${m.role} ${isNow ? "now" : ""}`} style={st ? { "--kid": COLORS[st.color] } : undefined}>
+                    <span className="mono who">
+                      {m.role === "sam" ? (st ? st.name : "The class") : m.role === "hint" ? "Hint" : "You"}
+                    </span>
+                    <div className="say-row">
+                      {m.role === "sam" && (st ? <KidChip student={st} size={30} /> : <span className="class-dot" />)}
+                      <div className="bubble">{m.text}</div>
+                    </div>
+                  </div>
+                );
+              })}
+              {s.sam_done && active && <div className="done-note">Everyone's asked their questions. End the class to see your feedback.</div>}
+              <div ref={bottomRef} />
+            </div>
+
+            {active ? (
+              waiting ? (
+                <div className="composer call-bar">
+                  <span>Hands are up. Click a student to call on them.</span>
+                  <button className="btn btn-primary" disabled={busy} onClick={() => call(s.hands[0].student)}>
+                    Pick for me
+                  </button>
+                </div>
+              ) : (
+                <form className="composer" onSubmit={send}>
+                  <label className="sr-only" htmlFor="answer">Your explanation</label>
+                  <textarea
+                    id="answer"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) send(e);
+                    }}
+                    placeholder={s.current ? `Answer ${byKey[s.current]?.name || "the class"} in your own words…` : "Explain it in your own words…"}
+                    rows={3}
+                  />
+                  <div className="spread">
+                    <button type="button" className="btn-link" disabled={busy} onClick={() => act(() => api(`/sessions/${s.id}/hint`, { method: "POST" }))}>
+                      Need a hint?
+                    </button>
+                    <button className="btn btn-primary" disabled={busy || !draft.trim()}>Send <span aria-hidden="true">→</span></button>
+                  </div>
+                  {error && <p className="error" role="alert">{error}</p>}
+                </form>
+              )
+            ) : (
+              <div className="composer faint small">This class has ended.</div>
+            )}
+          </section>
+        </div>
 
         <aside className="card stack">
           {s.source.quote && (
@@ -198,7 +277,7 @@ export default function Teach() {
           {s.source.quote && <hr className="divider" style={{ margin: 0 }} />}
           <div>
             <div className="spread">
-              <span className="mono">Sam has asked about</span>
+              <span className="mono">Questions asked</span>
               <span className="mono">{s.asked} / {s.progress.length}</span>
             </div>
             <div className="segments">
@@ -207,12 +286,13 @@ export default function Teach() {
             <ul className="ask-progress">
               {s.progress.map((p) => (
                 <li key={p.key} className={p.status}>
-                  <span aria-hidden="true">{p.status === "done" ? "✓" : p.status === "current" ? "●" : "○"}</span> {p.label}
+                  <span aria-hidden="true">{p.status === "done" ? "✓" : p.status === "current" ? "●" : "○"}</span>{" "}
+                  <b className="asker" style={{ color: "var(--text)" }}>{byKey[p.student]?.name}</b> · {p.label}
                 </li>
               ))}
             </ul>
           </div>
-          <p className="faint small" style={{ margin: 0 }}>Sam never grades you. A separate evaluator scores the session at the end.</p>
+          <p className="faint small" style={{ margin: 0 }}>Your students never grade you. A separate evaluator scores the class at the end.</p>
         </aside>
       </div>
     </main>

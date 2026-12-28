@@ -6,6 +6,7 @@ import ConceptPage from "./ConceptPage.jsx";
 import Feedback, { LatestFeedback } from "./Feedback.jsx";
 import ExamPlan from "./ExamPlan.jsx";
 import Plans from "./Plans.jsx";
+import Classroom from "./Classroom.jsx";
 import MapPage from "./MapPage.jsx";
 import NewCourse from "./NewCourse.jsx";
 import ReviewMap from "./ReviewMap.jsx";
@@ -66,6 +67,7 @@ export default function App() {
           <Route path="upload" element={<Upload />} />
           <Route path="review" element={<ReviewMap />} />
           <Route path="concept/:conceptId" element={<ConceptPage />} />
+          <Route path="class" element={<Classroom />} />
           <Route path="teach" element={<Teach />} />
           <Route path="feedback" element={<LatestFeedback />} />
           <Route path="feedback/:sessionId" element={<Feedback />} />
