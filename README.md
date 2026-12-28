@@ -27,35 +27,41 @@ You can rename them. The avatars are original art made of simple shapes.
 
 1. **The board** shows today's lesson and the question being asked.
 2. **A student asks.** If they remember a concept you taught earlier, they bring it up first, quoting your words: *"We remember Sampling distributions! You told us: …"*
-3. **You answer.** If it's too short, the student looks puzzled and asks again. If it contains a common misconception, they question it.
+3. **You answer**, typing or out loud with **Speak** (your browser turns speech into text you can edit before sending). If it's too short, the student looks puzzled and asks again. If it contains a common misconception, they question it. If you just paste your notes, they ask you to say it your own way.
 4. **Your answer lands.** That student pops a *Got it!*, and everyone with a question left raises a hand.
-5. **You call on someone**, in any order, or hit **Pick for me**.
-6. **Class dismissed** once everyone has asked. Feedback shows which student understood each dimension ("Rafa got it", "Juno half gets it").
+5. **You call on someone**, in any order, or hit **Pick for me**. The order matters: students build on what you've already told the class. Call on Rafa after Juno and he reuses your example: *"Okay, take your example: … What changes if…"*
+6. **Mix-ups come back.** If the class picked up a misconception from you earlier, Juno reads it back from their notes (*"I wrote this down: … That's right, isn't it?"*). Correct it and it's marked fixed; agree and it stays in their notes.
+7. **Class dismissed** once everyone has asked. Feedback shows which student understood each dimension ("Rafa got it", "Juno half gets it").
+
+![Juno builds on your definition, after you corrected a mix-up from their notes](docs/screens/classroom-builds-on.png)
 
 ![A short answer leaves Rafa confused, so he asks you to explain it differently](docs/screens/classroom-confused.png)
 
-Students never grade you. Scores still come from the separate evaluator, with quotes from your explanation as evidence.
+Students never grade you. Scores still come from the separate evaluator, with quotes from your explanation as evidence. Answers copied word for word from your notes can't earn more than *partial*.
 
 ![Feedback shows which student got each dimension](docs/screens/classroom-feedback.png)
 
 ## The Class page
 
-![The Class page: level, XP, and what each student remembers in your words](docs/screens/classroom-class-page.png)
+![The Class page: each student's grade and the class average](docs/screens/classroom-class-page.png)
 
-- **Class level and XP.** A student gains 10 xp when they fully get a concept from you, and 4 when it's still shaky.
-- **What each student remembers,** in your own words, marked *Remembers*, *Shaky*, or *Getting fuzzy*.
-- **Needs a refresher.** A week after the class learns a concept, they get fuzzy until you review it with them.
-- **Class mix-ups.** Misconceptions the class picked up from you, with a link to teach that concept again.
+- **Grades from D to A+.** Each student has their own letter grade for how much of the course they understand (D, D+, C-, … A, A+). The **class average** is the mean of the four. It's the class's report card, not yours.
+- **XP behind the grades.** A student gains 10 xp when they fully get a concept from you, and 4 when it's still shaky. Re-teaching the same concept doesn't add more.
+- **What each student remembers,** in your own words, marked *Remembers*, *Shaky*, *Getting fuzzy* or *Forgetting*.
+- **Needs a refresher.** A week after the class learns a concept, they get fuzzy. Leave it another week and they start forgetting: that concept stops counting toward their grades until you review it.
+- **Class mix-ups.** Misconceptions the class picked up from you, which Juno will bring back up next time.
 
-The map also has a **Your class** card showing each student's face and the class level.
+The map's **Your class** card shows each student's face and grade, plus the class average.
 
 ## What's different from main
 
 **API**
 - `classroom.py`: the roster, the classroom summary, and renaming.
   - `GET /api/classroom`, `PATCH /api/classroom/students/{key}`.
-  - `GET /api/courses/{id}/classroom`: memories, fuzzy concepts, mix-ups, XP and level.
-- `POST /api/sessions/{id}/call` calls on a student with a raised hand.
+  - `GET /api/courses/{id}/classroom`: memories, forgetting, mix-ups, XP, each student's grade and the class average.
+- `POST /api/sessions/{id}/call` calls on a student with a raised hand. The student builds on your earlier answers.
+- A "settle" question: when an open misconception exists on this concept or one it builds on, Juno reads it back for you to correct.
+- Copy check: a student asks you to rephrase when an answer matches your notes word for word, and the evaluator caps copied answers at partial.
 - Session responses now include `current` (who has the floor), `hands` (who's waiting), and a `speaker` on every message.
 - New table `ClassStudent` stores the names you give the students.
 - The mock AI waits for you to call on someone instead of moving straight to the next question.
@@ -63,11 +69,13 @@ The map also has a **Your class** card showing each student's face and the class
 **Web**
 - `Classmate.jsx`: avatar art, moods (asking, confused, happy, fuzzy), raised-hand animation, shared roster.
 - `Classroom.jsx`: the Class page and the map card.
-- `Teach.jsx`: the classroom scene (board, desks, calling on students) above the chat.
+- `Teach.jsx`: the classroom scene (board, desks, calling on students) above the chat, plus the **Speak** button.
+- `useDictation.js`: speech input through the browser's speech recognition (Chrome and Edge; the button hides where it's unsupported).
+- Phone layout: all four desks fit in one row.
 - A new **Class** tab in the nav, and wording across the app that talks about teaching the class.
 
 **Tests**
-- `test_classroom.py` covers calling on students in any order, memory, levels and renaming.
+- `test_classroom.py` covers calling on students in any order, building on answers, mix-up read-backs, copied answers, forgetting, grades and renaming.
 - The existing tests now call on the next raised hand.
 
 ## Run it
@@ -77,5 +85,7 @@ Setup is the same as on main. See [Run it locally](https://github.com/Aryan-Shah
 ## Open questions
 
 - Does picking who goes next feel fun, or like an extra click? A setting could let the class pick automatically.
-- Should students take part beyond asking questions, for example by disagreeing with each other?
+- Do letter grades motivate, or start to feel like being graded yourself?
+- Should students also disagree with each other, not just read back your mix-ups?
 - Would a real model play four personalities convincingly, or should each student be a separate prompt?
+- Browser speech recognition in Chrome sends audio to Google. A production version would use Azure Speech instead.
