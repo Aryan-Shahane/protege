@@ -165,3 +165,12 @@ class Challenge(SQLModel, table=True):
     human_review: bool = False  # sampled for a person on the team to check
     created_at: datetime = Field(default_factory=utcnow)
     resolved_at: Optional[datetime] = None
+
+
+# Classroom · the names you give your AI students
+
+class ClassStudent(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    key: str  # sam | juno | rafa | wren
+    name: str

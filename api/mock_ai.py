@@ -162,13 +162,33 @@ _MORE = [
     "Wait, can you explain that a different way?",
     "Sorry, I'm still fuzzy on that part. What do you mean?",
 ]
-_DONE = "I think I actually get it now. Thanks for explaining! You can end the session whenever you're ready."
+_DONE = "We all get it now. Thanks, teacher! End the session whenever you're ready."
 
 
 def sam_open(ctx):
-    """Sam's first message and the starting state."""
-    state = {"i": 0, "followed": [], "probed": [], "done": False}
+    """The first question and the starting state. If the class remembers a
+    prerequisite you taught, they bring it up first."""
+    state = {"i": 0, "asked": [0], "followed": [], "probed": [], "done": False}
     q = ctx["questions"][0]
+    text = q[2]
+    r = ctx.get("recall")
+    if r:
+        text = f"We remember {r['concept']}! You told us: \u201c{clip(r['quote'], 140)}\u201d So, next one: {q[2]}"
+    return {"text": text, "target": q[0], "state": state}
+
+
+def asked(state):
+    """Indices of questions already asked (older sessions only stored i)."""
+    if "asked" in state:
+        return state["asked"]
+    return list(range((state.get("i") or 0) + 1))
+
+
+def sam_call(ctx, state, idx):
+    """The teacher called on a student: they ask their question."""
+    state["asked"] = asked(state) + [idx]
+    state["i"] = idx
+    q = ctx["questions"][idx]
     return {"text": q[2], "target": q[0], "state": state}
 
 
@@ -184,9 +204,11 @@ def sam_reply(ctx, state, answer):
     """Sam's next message after the student's answer."""
     qs = ctx["questions"]
     if state.get("done"):
-        return {"text": "I'm good! Hit End & see feedback when you're ready.", "target": "", "state": state}
+        return {"text": "We're good! Hit End & see feedback when you're ready.", "target": "", "state": state}
 
-    i = state["i"]
+    i = state.get("i")
+    if i is None:  # nobody has the floor: wait for the teacher to call on someone
+        return {"text": "Hands are up! Call on someone to keep going.", "target": "", "state": state}
     target = qs[i][0]
 
     miss = _misconception_hit(ctx, answer)
@@ -198,20 +220,21 @@ def sam_reply(ctx, state, answer):
         state["followed"].append(target)
         return {"text": _MORE[len(state["followed"]) % len(_MORE)], "target": target, "state": state}
 
-    if i + 1 >= len(qs):
+    state["asked"] = asked(state)
+    if len(state["asked"]) >= len(qs):
         state["done"] = True
+        state["i"] = None
         return {"text": _DONE, "target": "", "state": state}
 
-    state["i"] = i + 1
-    nq = qs[i + 1]
-    ack = _ACKS[i % len(_ACKS)]
-    return {"text": f"{ack} {nq[2]}", "target": nq[0], "state": state}
+    # Answer landed: the asker thanks you, and the rest raise their hands.
+    state["i"] = None
+    return {"text": _ACKS[i % len(_ACKS)], "target": target, "state": state}
 
 
 def hint(ctx, state):
     """A nudge from the student's own materials for the current question."""
     qs = ctx["questions"]
-    target = qs[min(state.get("i", 0), len(qs) - 1)][0]
+    target = qs[min(state.get("i") or 0, len(qs) - 1)][0]
     phrases = ctx["aliases"] + [w for group in ctx["comprehension"] for w in group]
     for material_id, page, text in ctx["pages"]:
         s = best_sentence(text, phrases, min_words=6)

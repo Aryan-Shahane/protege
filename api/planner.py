@@ -17,9 +17,9 @@ RETAINED_RECHECK_AFTER = timedelta(days=21)
 MINUTES = {"teach": 15, "retry": 10, "recheck": 5}
 
 _DIM_STEP = {
-    "C": ("Say it again, more precisely", "Explain it to Sam from scratch, and cover the parts the evaluator flagged."),
+    "C": ("Say it again, more precisely", "Explain it to the class from scratch, and cover the parts the evaluator flagged."),
     "A": ("Try a fresh example", "Use the idea on a new, concrete case from start to finish."),
-    "R": ("Predict what changes, and why", "Sam will change one thing and ask what happens. Commit to an answer and explain it."),
+    "R": ("Predict what changes, and why", "Rafa will change one thing and ask what happens. Commit to an answer and explain it."),
     "T": ("Take it somewhere new", "Explain it using a context from outside the course: your job, a sport, the news."),
 }
 
@@ -121,7 +121,7 @@ def next_step(db: Session, user: User, course: Course, session: TeachSession | N
             "targets": "",
             "title": nxt["name"],
             "body": f"Next on your map.{' Unlocks ' + ', '.join(unlocks[:2]) + '.' if unlocks else ''}",
-            "cta": "Teach Sam",
+            "cta": "Teach the class",
             "href": f"/c/:course/teach?concept={nxt['id']}",
         }
     if cmap:

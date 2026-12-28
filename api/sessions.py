@@ -29,12 +29,39 @@ def _messages(db: Session, session_id: int) -> list[Message]:
 
 def _progress(ctx: dict, state: dict) -> list[dict]:
     """Which of Sam's questions are done, current, or still to come."""
-    i, done = state.get("i", 0), state.get("done", False)
+    from classroom import student_for
+    from mock_ai import asked
+
+    i, done, seen = state.get("i"), state.get("done", False), asked(state)
     out = []
     for n, (key, label, _) in enumerate(ctx["questions"]):
-        status = "done" if done or n < i else "current" if n == i else "todo"
-        out.append({"key": key, "label": label, "status": status})
+        status = "current" if n == i and not done else "done" if done or n in seen else "todo"
+        out.append({"key": key, "label": label, "status": status, "student": student_for(key)})
     return out
+
+
+def _hands(ctx: dict, state: dict) -> list[dict]:
+    """Students with a question still to ask, when nobody has the floor."""
+    from classroom import student_for
+    from mock_ai import asked
+
+    if state.get("done") or state.get("i") is not None:
+        return []
+    seen, out = asked(state), {}
+    for n, (key, _, _) in enumerate(ctx["questions"]):
+        st = student_for(key)
+        if n not in seen and st not in out:
+            out[st] = {"student": st, "question": key}
+    return list(out.values())
+
+
+def _speaker(m: Message) -> str | None:
+    """Which classmate said a message (None for the teacher and hints)."""
+    from classroom import student_for
+
+    if m.role != "sam":
+        return None
+    return student_for(m.target) if m.target else "class"
 
 
 def session_payload(db: Session, s: TeachSession) -> dict:
@@ -50,10 +77,14 @@ def session_payload(db: Session, s: TeachSession) -> dict:
         "started_at": s.started_at,
         "ended_at": s.ended_at,
         "concept": {"id": concept.id, "name": concept.name, "summary": concept.summary},
-        "messages": [{"id": m.id, "role": m.role, "text": m.text, "target": m.target} for m in _messages(db, s.id)],
+        "messages": [
+            {"id": m.id, "role": m.role, "text": m.text, "target": m.target, "speaker": _speaker(m)} for m in _messages(db, s.id)
+        ],
         "progress": progress,
         "asked": sum(1 for p in progress if p["status"] == "done"),
         "sam_done": state.get("done", False),
+        "current": progress[state["i"]]["student"] if state.get("i") is not None and not state.get("done") else None,
+        "hands": _hands(ctx, state),
         "source": ctx["source"],
     }
 
@@ -108,6 +139,9 @@ def start_session(
 
     check_new_session(db, user, body.kind)
     ctx = concept_context(db, concept, body.kind)
+    from classroom import recall
+
+    ctx["recall"] = recall(db, user.id, concept)
     opening = get_ai().sam_open(ctx)
     s = TeachSession(
         user_id=user.id, course_id=concept.course_id, concept_id=concept.id, kind=body.kind, state_json=json.dumps(opening["state"])
@@ -146,9 +180,34 @@ def send_message(session_id: int, body: Answer, user: User = Depends(current_use
         raise HTTPException(409, "This session has ended.")
     state = json.loads(s.state_json or "{}")
     ctx = concept_context(db, db.get(Concept, s.concept_id), s.kind)
-    current = ctx["questions"][min(state.get("i", 0), len(ctx["questions"]) - 1)][0]
-    db.add(Message(session_id=s.id, role="student", text=body.text.strip(), target="" if state.get("done") else current))
+    i = state.get("i")
+    current = "" if state.get("done") or i is None else ctx["questions"][i][0]
+    db.add(Message(session_id=s.id, role="student", text=body.text.strip(), target=current))
     reply = get_ai().sam_reply(ctx, state, body.text)
+    db.add(Message(session_id=s.id, role="sam", text=reply["text"], target=reply["target"]))
+    s.state_json = json.dumps(reply["state"])
+    db.add(s)
+    db.commit()
+    return session_payload(db, s)
+
+
+class CallOn(BaseModel):
+    student: str = PField(pattern="^(sam|juno|rafa|wren)$")
+
+
+@router.post("/sessions/{session_id}/call")
+def call_on(session_id: int, body: CallOn, user: User = Depends(current_user), db: Session = Depends(get_session)):
+    """Call on a student with a raised hand: they ask their next question."""
+    s = owned_session(session_id, user, db)
+    if s.status != "active":
+        raise HTTPException(409, "This session has ended.")
+    state = json.loads(s.state_json or "{}")
+    ctx = concept_context(db, db.get(Concept, s.concept_id), s.kind)
+    hand = next((h for h in _hands(ctx, state) if h["student"] == body.student), None)
+    if not hand:
+        raise HTTPException(409, "That student doesn't have a hand up.")
+    idx = next(n for n, q in enumerate(ctx["questions"]) if q[0] == hand["question"])
+    reply = get_ai().sam_call(ctx, state, idx)
     db.add(Message(session_id=s.id, role="sam", text=reply["text"], target=reply["target"]))
     s.state_json = json.dumps(reply["state"])
     db.add(s)
@@ -173,7 +232,7 @@ def end_session(session_id: int, user: User = Depends(current_user), db: Session
     s = owned_session(session_id, user, db)
     if s.status == "active":
         if not any(m.role == "student" for m in _messages(db, s.id)):
-            raise HTTPException(422, "Explain something to Sam before ending the session.")
+            raise HTTPException(422, "Explain something to the class before ending the session.")
         s.status = "ended"
         s.ended_at = utcnow()
         db.add(s)
