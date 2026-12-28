@@ -1,0 +1,62 @@
+// Small shared pieces used across screens.
+import { useState } from "react";
+import { getTheme, setTheme } from "./theme.js";
+
+export function Mark({ size = 28 }) {
+  return (
+    <svg width={size} height={size * 0.64} viewBox="0 0 50 32" aria-hidden="true">
+      <circle cx="16" cy="16" r="13" fill="none" stroke="var(--ink)" strokeWidth="3" />
+      <circle cx="34" cy="16" r="13" fill="none" stroke="currentColor" strokeWidth="3" />
+    </svg>
+  );
+}
+
+export function Wordmark() {
+  return (
+    <a className="wordmark" href="/" aria-label="protégé home">
+      <Mark />
+      <span>protégé</span>
+    </a>
+  );
+}
+
+export function ThemeToggle() {
+  const [theme, set] = useState(getTheme());
+  const next = theme === "dark" ? "light" : "dark";
+  return (
+    <button
+      className="theme-toggle mono"
+      onClick={() => {
+        setTheme(next);
+        set(next);
+      }}
+      aria-label={`Switch to ${next} theme`}
+    >
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+        <circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M6 1a5 5 0 0 1 0 10z" fill="currentColor" />
+      </svg>
+      {next === "light" ? "Light" : "Dark"}
+    </button>
+  );
+}
+
+export function HeadBar({ title, meta, children }) {
+  return (
+    <div className="headbar">
+      <div className="row" style={{ alignItems: "baseline", gap: 0 }}>
+        <h1 className="h1">{title}</h1>
+        {meta && <span className="mono meta">{meta}</span>}
+      </div>
+      {children && <div className="row">{children}</div>}
+    </div>
+  );
+}
+
+export function Loading() {
+  return (
+    <div className="center-screen">
+      <span className="mono">Loading…</span>
+    </div>
+  );
+}
