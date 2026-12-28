@@ -44,6 +44,7 @@ def concept_context(session: Session, concept: Concept, kind: str = "teach") -> 
         "reasoning": pc["reasoning"] if pc else {"right": ["because", "so ", "therefore", "which means", "since"], "wrong": []},
         "keywords": keywords,
         "source": {
+            "material_id": concept.source_material_id,
             "material": source_name,
             "page": concept.source_page,
             "quote": concept.source_quote,

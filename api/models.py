@@ -46,11 +46,27 @@ class Material(SQLModel, table=True):
     course_id: int = Field(foreign_key="course.id", index=True)
     filename: str
     kind: str  # pdf | text | image | paste | sample
+    role: str = "slides"  # slides | exam (a past exam, practice test or quiz)
     status: str = "ready"  # ready | needs_ocr | empty
     stored_path: str = ""
     pages_json: str = "[]"  # JSON list of page texts
     page_count: int = 0
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class PastQuestion(SQLModel, table=True):
+    """One question from an uploaded past exam, practice test or quiz."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    course_id: int = Field(foreign_key="course.id", index=True)
+    material_id: int = Field(foreign_key="material.id", index=True)
+    position: int = 0
+    section: str = ""
+    number: str = ""  # as printed, e.g. "5" or "2(c)"
+    page: int = 1
+    text: str
+    options_json: str = "[]"  # answer choices, if multiple choice
+    answer: str = ""  # from an answer key, when the file has one
+    concept_id: Optional[int] = Field(default=None, index=True)
 
 
 # F3 · Concept map

@@ -13,7 +13,8 @@ from textutil import COPIED, best_sentence, clip, content_words, copied_ratio, n
 # Lines that look like slide titles but aren't concepts.
 _SKIP_HEADINGS = re.compile(
     r"^(lecture|week|chapter|unit|section|part|slide)\b|^(outline|agenda|summary|review|examples?|questions?|"
-    r"references|announcements|recap|introduction|overview|homework|exercises?|practice)$",
+    r"references|announcements|recap|introduction|overview|homework|exercises?|practice|recall|reminder|today|goals?|"
+    r"takeaways?|credits|acknowledg\w*|thank you|thanks|any questions)$|^(slides? (adapted|based)|adapted from|based on)\b",
     re.I,
 )
 
@@ -86,6 +87,12 @@ def _heading_candidates(text):
             continue
         if sum(ch.isdigit() for ch in line) > len(line) / 3 or _SKIP_HEADINGS.search(line):
             continue
+        if re.search(r"[=\[\]{}<>|_^]", line):
+            continue  # formulas and code
+        if re.search(r"[a-z][A-Z][a-z]+[A-Z]", line):
+            continue  # table headers whose cells ran together: "IDLast NameFirst Name"
+        if re.match(r"^[A-Z][\w ]{0,20}:\s", line):
+            continue  # "Key: Card number", "Example: ..." labels, not topics
         out.append(line)
     return out
 
@@ -96,13 +103,27 @@ def _slug(name):
 
 def _generic(pages):
     full = "\n".join(t for _, _, t in pages)
-    seen, names = set(), []
-    for h in _heading_candidates(full):
-        k = h.lower()
-        if k not in seen:
-            seen.add(k)
-            names.append(h)
-    names = names[:8]
+    # A deck's first page is its title slide (course name, instructor,
+    # credits), not a concept, so skip it when the file has a few pages.
+    per_file = Counter(mid for mid, _, _ in pages)
+    seen, order, count = set(), [], Counter()
+    for mid, page, text in pages:
+        if page == 1 and per_file[mid] > 3:
+            continue
+        for h in _heading_candidates(text):
+            k = h.lower()
+            if sum(ch.isalpha() for ch in h) < 3:
+                continue  # axis labels and variables: "N", "X"
+            # "Matrix factorization motivation" is part of "Matrix factorization".
+            k = next((o for o in seen if k.startswith(o + " ")), k)
+            count[k] += 1
+            if k not in seen:
+                seen.add(k)
+                order.append(h)
+    # Slide titles repeat across a topic's slides; one-off lines are often
+    # figure labels. Prefer repeated ones when there are enough of them.
+    repeated = [h for h in order if count[h.lower()] >= 2]
+    names = (repeated if len(repeated) >= 4 else order)[:8]
 
     # Fall back to the most frequent meaningful words if nothing looks like a heading.
     if not names:

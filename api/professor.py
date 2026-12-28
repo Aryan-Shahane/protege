@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 
 import mock_professor
+import pasttests
 from ai import get_ai
 from auth import current_user
 from classroom import roster
@@ -64,7 +65,7 @@ def lecture_payload(db: Session, lec: Lecture) -> dict:
     return {
         "id": lec.id,
         "course_id": lec.course_id,
-        "concept": {"id": c.id, "name": c.name, "summary": c.summary},
+        "concept": {"id": c.id, "name": c.name, "summary": c.summary, "source_material_id": c.source_material_id, "source_page": c.source_page},
         "professor": mock_professor.PROFESSOR,
         "script": json.loads(lec.script_json),
         "asked": json.loads(lec.asked_json),
@@ -76,6 +77,7 @@ def lecture_payload(db: Session, lec: Lecture) -> dict:
 def start_lecture(concept_id: int, user: User = Depends(current_user), db: Session = Depends(get_session)):
     c = _concept(db, user, concept_id)
     ctx = concept_context(db, c)
+    ctx["past"] = [{"label": pasttests.source_label(db, q), "number": q.number, "text": q.text, "answer": q.answer} for q in pasttests.for_concept(db, c)]
     lec = Lecture(user_id=user.id, course_id=c.course_id, concept_id=c.id, script_json=json.dumps(get_ai().lecture(ctx)))
     db.add(lec)
     db.commit()
@@ -107,9 +109,45 @@ def ask(lecture_id: int, body: AskIn, user: User = Depends(current_user), db: Se
 
 # ------------------------------------------------------------------ quizzes and tests
 
-def _questions_for(db: Session, c: Concept, others: list[Concept], rng: random.Random, short: bool) -> list[dict]:
+def _past_questions(db: Session, c: Concept, ctx: dict, limit: int) -> list[dict]:
+    """Real questions from your past exams and quizzes about this concept.
+    Multiple choice needs an answer key to be marked; written answers are
+    marked on the answer key if there is one, otherwise on the concept's key
+    ideas."""
+    out = []
+    pool = pasttests.for_concept(db, c)
+    # A mix: one with choices, one written, then whatever's left.
+    pool.sort(key=lambda q: 0 if json.loads(q.options_json) and q.answer else 1)
+    if len(pool) > 1:
+        written = next((q for q in pool if not json.loads(q.options_json)), None)
+        if written and written not in pool[:limit]:
+            pool.remove(written)
+            pool.insert(1, written)
+    for q in pool:
+        if len(out) >= limit:
+            break
+        opts = json.loads(q.options_json)
+        label = pasttests.source_label(db, q)
+        if opts:
+            if not q.answer or q.answer not in opts:
+                continue
+            out.append({"kind": "past", "type": "mc", "prompt": q.text, "options": opts, "answer": q.answer, "source": label, "material_id": q.material_id, "page": q.page,
+                        "explain": f"Answer key: {q.answer}."})
+        else:
+            groups = list(ctx["comprehension"])
+            if q.answer:
+                words = [w for w in re.findall(r"[a-zA-Z]{5,}", q.answer.lower()) if w not in {"which", "there", "their", "because", "would"}]
+                groups = [[w] for w in dict.fromkeys(words)][:4] or groups
+            explain = f"Answer key: {q.answer}" if q.answer else f"Your file has no answer key, so this was marked on the key ideas of {c.name}: {c.summary}"
+            out.append({"kind": "past", "type": "short", "prompt": q.text, "answer": q.answer, "groups": groups, "source": label, "material_id": q.material_id, "page": q.page, "explain": explain})
+    return out
+
+
+def _questions_for(db: Session, c: Concept, others: list[Concept], rng: random.Random, short: bool, past: int = 2) -> list[dict]:
     ctx = concept_context(db, c)
-    qs = []
+    qs = _past_questions(db, c, ctx, past)
+    if any(q["type"] == "short" for q in qs):
+        short = False  # a real written question replaces the generic one
     names = {c.name.lower(), *[a.lower() for a in ctx["aliases"]]}
     # A wrong option that mentions this concept could be argued right too, so leave those out.
     about_it = lambda text: any(n in text.lower() for n in names)  # noqa: E731
@@ -149,7 +187,7 @@ def _grade_short(text: str, groups) -> str:
 
 
 def _public(q: dict, i: int) -> dict:
-    return {"id": str(i), "type": q["type"], "kind": q["kind"], "prompt": q["prompt"], "options": q.get("options", []), "concept": q["concept"]}
+    return {"id": str(i), "type": q["type"], "kind": q["kind"], "prompt": q["prompt"], "options": q.get("options", []), "concept": q["concept"], "source": q.get("source", ""), "material_id": q.get("material_id"), "page": q.get("page")}
 
 
 def attempt_payload(a: QuizAttempt, with_answers: bool = False) -> dict:
@@ -194,7 +232,7 @@ def start_test(course_id: int, user: User = Depends(current_user), db: Session =
     rng = random.Random(f"test-{course.id}-{n}")
     qs = []
     for i, c in enumerate(pick):
-        qs += [q for q in _questions_for(db, c, [o for o in concepts if o.id != c.id], rng, short=(i == 0)) if q["kind"] != "slides"]
+        qs += [q for q in _questions_for(db, c, [o for o in concepts if o.id != c.id], rng, short=(i == 0), past=1) if q["kind"] != "slides"]
     return attempt_payload(_new_attempt(db, user, course.id, "test", f"Unit test: {course.unit or course.name}", None, qs))
 
 
