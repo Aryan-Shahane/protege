@@ -70,6 +70,28 @@ def _names(db: Session, user_id: int) -> dict:
     return {r["key"]: r["name"] for r in roster(db, user_id)}
 
 
+def _board(ctx: dict, state: dict) -> dict:
+    """The mix-up board: mix-ups students said out loud this class, who said
+    them and whether they're cleared up, plus this concept's other common
+    mix-ups to watch for."""
+    from classroom import ASKER
+
+    who = {"notes": "juno", "debate": (state.get("debate") or {}).get("claimer", "wren")}
+    board = [
+        {
+            "key": e["key"],
+            "label": e["label"],
+            "source": e["source"],
+            "status": e["status"],
+            "student": who.get(e["source"]) or ASKER.get(e["question"], "sam"),
+        }
+        for e in state.get("board", [])
+    ]
+    pinned = {e["key"] for e in board}
+    watch = [{"key": m["key"], "label": m["label"]} for m in ctx["misconceptions"] if m["key"] not in pinned]
+    return {"board": board, "watch": watch}
+
+
 def session_ctx(db: Session, s: TeachSession, state: dict) -> dict:
     return for_session(concept_context(db, db.get(Concept, s.concept_id), s.kind), state, _names(db, s.user_id))
 
@@ -96,6 +118,7 @@ def session_payload(db: Session, s: TeachSession) -> dict:
         "current": progress[state["i"]]["student"] if state.get("i") is not None and not state.get("done") else None,
         "hands": _hands(ctx, state),
         "debate": {k: state["debate"][k] for k in ("claimer", "doubter")} if state.get("debate") else None,
+        **_board(ctx, state),
         "source": ctx["source"],
     }
 

@@ -174,3 +174,28 @@ class ClassStudent(SQLModel, table=True):
     user_id: int = Field(foreign_key="user.id", index=True)
     key: str  # sam | juno | rafa | wren
     name: str
+
+
+# Professor mode · lectures you sit in on, and quizzes and unit tests
+
+class Lecture(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    course_id: int = Field(foreign_key="course.id", index=True)
+    concept_id: int = Field(foreign_key="concept.id", index=True)
+    script_json: str = "[]"  # [{speaker, kind, text}]
+    asked_json: str = "[]"  # your questions and the professor's answers
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class QuizAttempt(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    course_id: int = Field(foreign_key="course.id", index=True)
+    kind: str = "quiz"  # quiz | test
+    title: str = ""
+    concept_id: Optional[int] = None
+    questions_json: str = "[]"  # includes the answers: never sent before submitting
+    result_json: str = "{}"
+    score: Optional[int] = None
+    created_at: datetime = Field(default_factory=utcnow)

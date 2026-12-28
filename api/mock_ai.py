@@ -209,12 +209,31 @@ def sam_call(ctx, state, idx):
     state["asked"] = asked(state) + [idx]
     state["i"] = idx
     q = ctx["questions"][idx]
+    if q[0] in ("settle", "debate") and state.get(q[0]):  # the student says the mix-up out loud
+        m = state[q[0]]
+        pin(state, m["key"], m["label"], q[0], "notes" if q[0] == "settle" else "debate")
     text = q[2]
     build = _BUILDS_ON.get(q[0])
     earlier = (ctx.get("answers") or {}).get(build[0]) if build else None
     if earlier:
         text = build[1].format(q=clip(earlier, 90)) + text
     return {"text": text, "target": q[0], "state": state}
+
+
+def pin(state, key, label, question, source):
+    """Put a mix-up a student just said out loud on the class's mix-up board.
+    source: "answer" (caught in your answer), "notes" (read back from the
+    class's notes) or "debate" (one student believes it)."""
+    board = state.setdefault("board", [])
+    if key and not any(e["key"] == key for e in board):
+        board.append({"key": key, "label": label, "question": question, "source": source, "status": "open"})
+
+
+def resolve(state, key, status):
+    """cleared: you explained what's right. kept: you went along with it."""
+    for e in state.get("board", []):
+        if e["key"] == key and e["status"] == "open":
+            e["status"] = status
 
 
 def _misconception_hit(ctx, text):
@@ -245,9 +264,18 @@ def sam_reply(ctx, state, answer):
         state["copied"].append(target)
         return {"text": _COPIED, "target": target, "state": state}
 
+    probing = state.pop("probing", None)
+    if probing and probing["target"] == target:
+        m = next((m for m in ctx["misconceptions"] if m["key"] == probing["key"]), {})
+        fix = [p for group in ctx.get("comprehension", []) for p in group if len(p) >= 4]
+        verdict = judge_correction(answer, {"patterns": m.get("patterns", []), "fix": fix})
+        resolve(state, probing["key"], {"corrected": "cleared", "agreed": "kept"}.get(verdict, "open"))
+
     miss = _misconception_hit(ctx, answer)
     if miss and miss["key"] not in state["probed"]:
         state["probed"].append(miss["key"])
+        pin(state, miss["key"], miss["label"], target, "answer")
+        state["probing"] = {"key": miss["key"], "target": target}
         return {"text": miss["probe"], "target": target, "state": state}
 
     if len(answer.split()) < 6 and target not in state["followed"]:
@@ -295,6 +323,7 @@ def _settle_reply(ctx, state, answer, i):
         return {"text": _SETTLE_MORE, "target": "settle", "state": state}
     if verdict == "corrected":
         state.setdefault("settled", []).append(m.get("key"))
+    resolve(state, m.get("key"), {"corrected": "cleared", "agreed": "kept"}.get(verdict, "open"))
     ack = {"corrected": _CORRECTED, "agreed": _KEPT}.get(verdict, _UNSURE)
     return _landed(state, ctx["questions"], "settle", ack)
 
@@ -310,6 +339,7 @@ def _debate_reply(ctx, state, answer):
         state["followed"].append("debate")
         return {"text": f"But why? {claimer} won't buy it without a reason.", "target": "debate", "state": state}
     state["debate_result"] = {"corrected": "won", "agreed": "lost"}.get(verdict, "unsure")
+    resolve(state, d.get("key"), {"won": "cleared", "lost": "kept"}.get(state["debate_result"], "open"))
     state["debate_answer"] = clip(answer, 200)
     ack = {
         "won": f"Ha, told you, {claimer}! That makes sense now.",

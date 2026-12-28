@@ -11,6 +11,7 @@ import courses
 import feedback
 import planner
 import challenges
+import professor
 import plans
 import classroom
 import materials
@@ -44,6 +45,7 @@ app.include_router(planner.router)
 app.include_router(challenges.router)
 app.include_router(plans.router)
 app.include_router(classroom.router)
+app.include_router(professor.router)
 
 
 @app.get("/api/health")
