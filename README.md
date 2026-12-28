@@ -151,13 +151,17 @@ npm run dev
 
 Open http://localhost:5173. The web app forwards `/api` calls to the API.
 
+**Try it fast:** create an account, start a course, and choose **Use sample statistics notes** on the upload step. That loads a set of hypothesis-testing lecture notes, which match the built-in statistics course pack.
+
+**Plans:** free-plan limits are on by default (1 course, 5 sessions a week; the exam plan and rechecks are paid). Upgrading is a test-mode switch with no payment. Set `PROTEGE_PLAN_LIMITS=off` to turn the limits off.
+
 **Tests:** `cd api && pytest`
 
 ### Repository layout
 
 | Path | What's there |
 | --- | --- |
-| `api/` | FastAPI backend: data model, mock AI, Sam, evaluator, scheduling |
+| `api/` | FastAPI backend: data model, mock AI (`mock_ai.py` for Sam, `mock_eval.py` for the evaluator), course packs, scheduling, plans |
 | `web/` | Vite + React frontend |
 | `docs/screens/` | Mockup screenshots |
 | `MVP.md` | Product specification |
@@ -174,5 +178,5 @@ Open http://localhost:5173. The web app forwards `/api` calls to the API.
 | --- | --- |
 | Product spec | Done: [MVP.md](MVP.md) |
 | UI design | Done: 15 screens, dark and light themes |
-| MVP build | In progress, with a mock AI |
+| MVP build | F1–F12 built and tested with a mock AI. Next: connect Azure OpenAI, real checkout, deploy to Azure |
 | Target | Microsoft Imagine Cup 2027, Student Startup category (deadline Feb 28, 2027) |
