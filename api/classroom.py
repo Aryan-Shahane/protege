@@ -17,6 +17,7 @@ from auth import current_user
 from courses import get_owned_course
 from db import get_session
 from mastery import DIMENSION_NAMES, concept_map
+from packs import pack_concept
 from models import ClassStudent, Concept, Evaluation, Misconception, Prereq, User
 
 router = APIRouter(prefix="/api", tags=["classroom"])
@@ -31,7 +32,8 @@ BY_KEY = {s["key"]: s for s in ROSTER}
 
 # Which student asks which question. "settle" is Juno reading back a mix-up
 # from their notes, for you to confirm or correct.
-ASKER = {"define": "sam", "distinguish": "sam", "apply": "juno", "whatif": "rafa", "transfer": "wren", "settle": "juno"}
+# "debate" is Rafa and Wren disagreeing about a common mix-up, for you to settle.
+ASKER = {"define": "sam", "distinguish": "sam", "apply": "juno", "whatif": "rafa", "transfer": "wren", "settle": "juno", "debate": "rafa"}
 
 # The class's grade climbs in equal steps of the course's total xp; A+ means
 # every student fully understands every concept.
@@ -112,7 +114,36 @@ def open_mixup(db: Session, user_id: int, concept: Concept) -> dict | None:
         return None
     m = sorted(rows, key=lambda m: (m.concept_id != concept.id, m.id))[0]
     src = db.get(Concept, m.concept_id)
-    return {"key": m.key, "label": m.label, "concept_id": m.concept_id, "concept": src.name if src else "", "same": m.concept_id == concept.id}
+    return {
+        "key": m.key,
+        "label": m.label,
+        "concept_id": m.concept_id,
+        "concept": src.name if src else "",
+        "same": m.concept_id == concept.id,
+        **_judging(src, m.key),
+    }
+
+
+def _judging(concept: Concept | None, key: str) -> dict:
+    """What a correct correction of this mix-up should mention, and how to spot
+    the mix-up being repeated."""
+    pc = pack_concept(concept.pack_key, concept.key) if concept and concept.pack_key else None
+    if not pc:
+        return {"patterns": [], "fix": []}
+    mc = next((m for m in pc["misconceptions"] if m["key"] == key), None)
+    fix = [p for group in pc["comprehension"] for p in group if len(p) >= 4]
+    return {"patterns": mc["patterns"] if mc else [], "fix": fix}
+
+
+def debate_for(concept: Concept, skip_key: str | None = None) -> dict | None:
+    """A common mix-up about this concept for two students to argue over."""
+    pc = pack_concept(concept.pack_key, concept.key) if concept.pack_key else None
+    if not pc:
+        return None
+    mc = next((m for m in pc["misconceptions"] if m["key"] != skip_key), None)
+    if not mc:
+        return None
+    return {"key": mc["key"], "label": mc["label"], "claimer": "wren", "doubter": "rafa", **_judging(concept, mc["key"])}
 
 
 def classroom_payload(db: Session, user: User, course_id: int) -> dict:

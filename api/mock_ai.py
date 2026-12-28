@@ -166,7 +166,8 @@ _DONE = "We all get it now. Thanks, teacher! End the session whenever you're rea
 _COPIED = "That sounds word for word like the notes. Can you say it the way you'd explain it to us?"
 _CORRECTED = "Oh! Good thing I asked. I'm fixing my notes."
 _KEPT = "Okay, I'll keep it in my notes then."
-_SETTLE_MORE = "Hm, so is my note right or wrong? And what should it say?"
+_SETTLE_MORE = "Hm, so is my note right or wrong? And what should it say instead?"
+_UNSURE = "Hm, I'll put a question mark next to it for now."
 # Words that signal the teacher is correcting a claim rather than agreeing with it.
 _CORRECTION = re.compile(r"\b(no|nope|not|isn'?t|aren'?t|doesn'?t|don'?t|wrong|incorrect|false|actually|mistake|careful|misconception)\b", re.I)
 
@@ -184,8 +185,9 @@ def sam_open(ctx):
     """The first question and the starting state. If the class remembers a
     prerequisite you taught, they bring it up first."""
     state = {"i": 0, "asked": [0], "followed": [], "probed": [], "done": False}
-    if ctx.get("settle"):
-        state["settle"] = ctx["settle"]
+    for k in ("settle", "debate"):
+        if ctx.get(k):
+            state[k] = ctx[k]
     q = ctx["questions"][0]
     text = q[2]
     r = ctx.get("recall")
@@ -236,6 +238,8 @@ def sam_reply(ctx, state, answer):
 
     if target == "settle":
         return _settle_reply(ctx, state, answer, i)
+    if target == "debate":
+        return _debate_reply(ctx, state, answer)
 
     if copied_ratio(answer, [t for _, _, t in ctx["pages"]]) >= COPIED and target not in state.setdefault("copied", []):
         state["copied"].append(target)
@@ -264,17 +268,55 @@ def _landed(state, qs, target, ack):
     return {"text": ack, "target": target, "state": state}
 
 
+def judge_correction(answer, mix):
+    """How the teacher answered a claim that's a known mix-up.
+
+    "corrected": says it's wrong AND explains the right idea (mentions what the
+    concept actually is). "agreed": goes along with it, or repeats it without
+    pushing back. "unexplained": pushes back but doesn't say what's right.
+    """
+    t = norm(answer)
+    pushes_back = bool(_CORRECTION.search(answer))
+    repeats = any(re.search(p, answer, re.I) for p in mix.get("patterns", []))
+    stems = [p.lower()[:-2] if len(p) >= 7 else p.lower() for p in mix.get("fix", [])]  # "repeated" also matches "repeating"
+    explains = any(st in t for st in stems) and len(answer.split()) >= 8
+    if not pushes_back:
+        return "agreed" if repeats or re.search(r"\b(yes|yeah|right|correct|true|exactly)\b", t) else "unexplained"
+    return "corrected" if explains or not mix.get("fix") else "unexplained"
+
+
 def _settle_reply(ctx, state, answer, i):
-    """A student read back a mix-up from their notes. Correcting it fixes it;
-    agreeing keeps it in their notes."""
-    corrected = bool(_CORRECTION.search(answer))
-    if len(answer.split()) < 6 and "settle" not in state["followed"]:
+    """A student read back a mix-up from their notes. A real correction fixes
+    it; agreeing keeps it; "no" without the right idea gets one follow-up."""
+    m = state.get("settle") or {}
+    verdict = judge_correction(answer, m)
+    if verdict == "unexplained" and "settle" not in state["followed"]:
         state["followed"].append("settle")
         return {"text": _SETTLE_MORE, "target": "settle", "state": state}
-    m = state.get("settle") or {}
-    if corrected:
+    if verdict == "corrected":
         state.setdefault("settled", []).append(m.get("key"))
-    return _landed(state, ctx["questions"], "settle", _CORRECTED if corrected else _KEPT)
+    ack = {"corrected": _CORRECTED, "agreed": _KEPT}.get(verdict, _UNSURE)
+    return _landed(state, ctx["questions"], "settle", ack)
+
+
+def _debate_reply(ctx, state, answer):
+    """Two students disagreed about a common mix-up. You settle it: side with
+    the wrong one and the class learns the mix-up from you."""
+    d = state.get("debate") or {}
+    names = ctx.get("names") or {}
+    claimer = names.get(d.get("claimer", ""), "they")
+    verdict = judge_correction(answer, d)
+    if verdict == "unexplained" and "debate" not in state["followed"]:
+        state["followed"].append("debate")
+        return {"text": f"But why? {claimer} won't buy it without a reason.", "target": "debate", "state": state}
+    state["debate_result"] = {"corrected": "won", "agreed": "lost"}.get(verdict, "unsure")
+    state["debate_answer"] = clip(answer, 200)
+    ack = {
+        "won": f"Ha, told you, {claimer}! That makes sense now.",
+        "lost": f"Huh. Okay, {claimer} wins this one, I guess.",
+        "unsure": "Hm, we'll have to agree to disagree for now.",
+    }[state["debate_result"]]
+    return _landed(state, ctx["questions"], "debate", ack)
 
 
 def hint(ctx, state):

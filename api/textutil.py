@@ -69,3 +69,20 @@ def copied_ratio(answer: str, sources) -> float:
 
 
 COPIED = 0.5  # at or above this, the answer counts as copied from the notes
+PARTLY_COPIED = 0.3  # at or above this, copied runs are left out when scoring
+
+
+def own_words(answer: str, sources, n: int = 7) -> str:
+    """The answer with every run of 7+ words copied from the sources taken out,
+    so only what the student put in their own words gets scored."""
+    tokens = re.findall(r"\S+", answer)
+    keyed = [(i, " ".join(words(t))) for i, t in enumerate(tokens)]
+    keyed = [(i, k) for i, k in keyed if k]
+    theirs = set()
+    for s in sources:
+        theirs |= _shingles(s, n)
+    covered = set()
+    for j in range(len(keyed) - n + 1):
+        if " ".join(k for _, k in keyed[j : j + n]) in theirs:
+            covered.update(i for i, _ in keyed[j : j + n])
+    return " ".join(t for i, t in enumerate(tokens) if i not in covered)

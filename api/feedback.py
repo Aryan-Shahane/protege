@@ -1,4 +1,6 @@
 """F6 · Evaluator feedback and F7 · misconception tracking."""
+import json
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, select
 
@@ -46,6 +48,11 @@ def run_evaluation(db: Session, s: TeachSession) -> None:
         for m in db.exec(select(Misconception).where(Misconception.user_id == s.user_id, Misconception.concept_id == concept.id)).all()
     }
     found = {f["key"]: f for f in result["misconceptions"]}
+    # Siding with the wrong classmate in a debate teaches the class that mix-up.
+    st = json.loads(s.state_json or "{}")
+    if st.get("debate_result") == "lost" and st.get("debate", {}).get("key") not in found:
+        d = st["debate"]
+        found[d["key"]] = {"key": d["key"], "label": d["label"], "evidence": st.get("debate_answer", "")}
     for key, f in found.items():
         m = existing.get(key)
         if m:
@@ -69,9 +76,7 @@ def run_evaluation(db: Session, s: TeachSession) -> None:
             db.add(m)
     # A mix-up the class read back from its notes, and you corrected, is fixed too,
     # even when it came from a concept this one builds on.
-    import json
-
-    settled = (json.loads(s.state_json or "{}").get("settled") or [])
+    settled = st.get("settled") or []
     for key in filter(None, settled):
         for m in db.exec(
             select(Misconception).where(Misconception.user_id == s.user_id, Misconception.key == key, Misconception.status == "open")

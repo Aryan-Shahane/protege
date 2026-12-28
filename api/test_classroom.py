@@ -27,11 +27,12 @@ def test_students_raise_hands_and_teacher_calls_on_them(client):
     assert call("juno").status_code == 409  # someone already has the floor
 
     r = say(GOOD_SD[3])
-    assert "rafa" not in [x["student"] for x in r["hands"]]
-    for who, answer in [("juno", GOOD_SD[2]), ("sam", GOOD_SD[1]), ("wren", GOOD_SD[4])]:
+    # Rafa's hand stays up: he and Wren disagree about something.
+    assert {"student": "rafa", "question": "debate"} in r["hands"]
+    for who, answer in [("juno", GOOD_SD[2]), ("sam", GOOD_SD[1]), ("rafa", "No, that's wrong. One sample is just data; the sampling distribution comes from repeating the sampling many times."), ("wren", GOOD_SD[4])]:
         call(who)
         r = say(answer)
-    assert r["sam_done"] is True and r["hands"] == [] and r["asked"] == 5
+    assert r["sam_done"] is True and r["hands"] == [] and r["asked"] == 6
 
     client.post(f"/api/sessions/{s['id']}/end", headers=h)
     fb = client.get(f"/api/sessions/{s['id']}/feedback", headers=h).json()
@@ -120,6 +121,8 @@ def test_class_reads_back_a_mixup_and_you_correct_it(client):
     r = call("juno")
     assert "when we did Sampling distributions" in r["messages"][-1]["text"]
     assert "One sample is a sampling distribution" in r["messages"][-1]["text"]
+    r = say("No, that's wrong.")  # pushing back without the right idea isn't enough
+    assert r["messages"][-1]["text"].startswith("Hm, so is my note right or wrong?")
     r = say("No, that's wrong. One sample is just data; the sampling distribution comes from repeating the sampling.")
     assert r["messages"][-1]["text"].startswith("Oh! Good thing I asked")
     _finish(client, h, s)
@@ -149,7 +152,17 @@ def test_copied_answer_is_flagged_and_capped(client):
     say(NOTES_SD)  # paste it again: the class moves on, but the evaluator notices
     fb = _finish(client, h, s)
     c_dim = next(d for d in fb["dimensions"] if d["key"] == "C")
-    assert c_dim["mark"] == "partial" and "word for word" in c_dim["rationale"]
+    assert c_dim["mark"] != "shown" and "copied word for word" in c_dim["rationale"]
+
+
+def test_only_your_own_words_count(client):
+    h, c, ids = setup(client)
+    s, say, call = _start(client, h, ids["sampling-distributions"])
+    # Your own explanation, with a copied sentence tacked on: the copied part is dropped, your part still counts.
+    say("It's how a statistic like the mean would vary across many samples of the same size. " + NOTES_SD)
+    fb = _finish(client, h, s)
+    c_dim = next(d for d in fb["dimensions"] if d["key"] == "C")
+    assert c_dim["mark"] == "shown"
 
 
 def test_overdue_review_makes_the_class_forget(client):
@@ -190,3 +203,51 @@ def test_students_get_their_own_grades(client):
     assert by["sam"]["xp"] == 10 and by["juno"]["xp"] == 10 and by["rafa"]["xp"] == 0
     assert by["sam"]["grade"] == "D+" and by["rafa"]["grade"] == "D"
     assert room["xp"] == sum(st["xp"] for st in room["students"])
+
+
+def _to_debate(client, h, ids):
+    s, say, call = _start(client, h, ids["sampling-distributions"])
+    say(GOOD_SD[0])
+    for who, answer in [("rafa", GOOD_SD[3])]:
+        call(who)
+        say(answer)
+    r = call("rafa")
+    return s, say, call, r
+
+
+def test_students_debate_and_you_settle_it(client):
+    h, c, ids = setup(client)
+    s, say, call, r = _to_debate(client, h, ids)
+    assert r["current"] == "rafa" and r["debate"] == {"claimer": "wren", "doubter": "rafa"}
+    assert r["messages"][-1]["text"].startswith("Wren thinks \u201cOne sample is a sampling distribution")
+    r = say("Wren is right, yes.")
+    assert r["messages"][-1]["text"].startswith("Huh. Okay, Wren wins")
+    _finish(client, h, s)
+    # Siding with the wrong classmate teaches the class that mix-up.
+    mix = client.get(f"/api/courses/{c['id']}/misconceptions", headers=h).json()
+    assert [(m["key"], m["status"]) for m in mix] == [("one-sample-is-sampling-dist", "open")]
+
+
+def test_debate_won_with_a_reason_and_uses_new_names(client):
+    h, c, ids = setup(client)
+    client.patch("/api/classroom/students/wren", json={"name": "Wally"}, headers=h)
+    s, say, call, r = _to_debate(client, h, ids)
+    assert r["messages"][-1]["text"].startswith("Wally thinks")
+    r = say("No.")
+    assert "won't buy it without a reason" in r["messages"][-1]["text"]
+    r = say("No, that's wrong. One sample is just data; the sampling distribution comes from repeating the sampling many times.")
+    assert r["messages"][-1]["text"].startswith("Ha, told you, Wally!")
+    _finish(client, h, s)
+    assert client.get(f"/api/courses/{c['id']}/misconceptions", headers=h).json() == []
+
+
+def test_reviews_have_no_debate(client):
+    h, c, ids = setup(client)
+    teach(client, h, ids["sampling-distributions"], GOOD_SD)
+    with Session(dbmod.engine) as db:
+        r = db.exec(select(Recheck)).one()
+        r.due_at = r.due_at - timedelta(days=8)
+        db.add(r)
+        db.commit()
+    s = client.post(f"/api/concepts/{ids['sampling-distributions']}/sessions", json={"kind": "recheck"}, headers=h).json()
+    assert [p["key"] for p in s["progress"]] == ["define", "apply"] and s["debate"] is None

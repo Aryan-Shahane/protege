@@ -64,8 +64,14 @@ def _speaker(m: Message) -> str | None:
     return student_for(m.target) if m.target else "class"
 
 
+def _names(db: Session, user_id: int) -> dict:
+    from classroom import roster
+
+    return {r["key"]: r["name"] for r in roster(db, user_id)}
+
+
 def session_ctx(db: Session, s: TeachSession, state: dict) -> dict:
-    return for_session(concept_context(db, db.get(Concept, s.concept_id), s.kind), state)
+    return for_session(concept_context(db, db.get(Concept, s.concept_id), s.kind), state, _names(db, s.user_id))
 
 
 def session_payload(db: Session, s: TeachSession) -> dict:
@@ -89,6 +95,7 @@ def session_payload(db: Session, s: TeachSession) -> dict:
         "sam_done": state.get("done", False),
         "current": progress[state["i"]]["student"] if state.get("i") is not None and not state.get("done") else None,
         "hands": _hands(ctx, state),
+        "debate": {k: state["debate"][k] for k in ("claimer", "doubter")} if state.get("debate") else None,
         "source": ctx["source"],
     }
 
@@ -143,11 +150,13 @@ def start_session(
 
     check_new_session(db, user, body.kind)
     ctx = concept_context(db, concept, body.kind)
-    from classroom import open_mixup, recall
+    from classroom import debate_for, open_mixup, recall
 
     ctx["recall"] = recall(db, user.id, concept)
     ctx["settle"] = open_mixup(db, user.id, concept)
-    ctx = for_session(ctx, {"settle": ctx["settle"]})
+    # A debate only in full classes, about a mix-up the class doesn't already have in its notes.
+    ctx["debate"] = debate_for(concept, (ctx["settle"] or {}).get("key")) if body.kind != "recheck" else None
+    ctx = for_session(ctx, {"settle": ctx["settle"], "debate": ctx["debate"]}, _names(db, user.id))
     opening = get_ai().sam_open(ctx)
     s = TeachSession(
         user_id=user.id, course_id=concept.course_id, concept_id=concept.id, kind=body.kind, state_json=json.dumps(opening["state"])
