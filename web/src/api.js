@@ -48,3 +48,13 @@ export async function api(path, { method = "GET", body, form } = {}) {
   }
   return data;
 }
+
+// Raw bytes of a protected file (the original slides), as an ArrayBuffer.
+export async function apiBytes(path) {
+  const headers = {};
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`/api${path}`, { headers });
+  if (!res.ok) throw new ApiError(res.status, "Couldn't open the original file.");
+  return res.arrayBuffer();
+}

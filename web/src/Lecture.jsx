@@ -6,6 +6,7 @@ import { api } from "./api.js";
 import { COLORS, Kid, KidChip, useRoster } from "./Classmate.jsx";
 import { useCourse } from "./Shell.jsx";
 import { HeadBar, Loading } from "./ui.jsx";
+import { SlidePage, SlideViewer, useSlideFiles } from "./Slides.jsx";
 
 const INK = "#141412";
 
@@ -140,6 +141,8 @@ function LectureHall({ course, lec, setLec }) {
   const [shown, setShown] = useState(() => Math.min(Number(sessionStorage.getItem(key)) || 1, lec.script.length));
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
+  const [viewer, setViewer] = useState(null);
+  const files = useSlideFiles(course.id);
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -157,7 +160,16 @@ function LectureHall({ course, lec, setLec }) {
   const raised = next?.kind === "question" ? next.speaker : null;
   const lastProf = [...lec.script.slice(0, shown)].reverse().find((s) => s.speaker === "professor");
   const lastAsk = lec.asked.at(-1);
-  const board = lastAsk && lastAsk.at >= shown - 1 ? lastAsk.answer : asking ? current.text : lastProf?.text;
+  const answering = !!(lastAsk && lastAsk.at >= shown - 1);
+  const board = answering ? lastAsk.answer : asking ? current.text : lastProf?.text;
+  // What's on the board: the professor's notes for the slide being taught,
+  // and the slide itself, pulled up on the side.
+  const sofar = lec.script.slice(0, shown);
+  const notes = !answering && !asking ? [...sofar].reverse().find((st) => st.speaker === "professor")?.board : null;
+  const slideStep = [...sofar].reverse().find((st) => st.slide);
+  const slideFile = slideStep && files?.find((f) => f.id === slideStep.slide.material_id);
+  const pct = Math.round((100 * Math.min(shown, lec.script.length)) / lec.script.length);
+  const label = (st) => (st.speaker === "professor" ? { teach: "Introduction", answer: "Answer", mistake: "Common mistake", exam: "Past exam question", wrap: "Wrap-up" }[st.kind] : `${byKey[st.speaker]?.name || st.speaker} asks`);
 
   // Script lines and your questions, in the order they happened.
   const log = useMemo(() => {
@@ -201,17 +213,37 @@ function LectureHall({ course, lec, setLec }) {
   return (
     <main className="page" style={{ maxWidth: 1180 }}>
       <HeadBar title={<>Lecture <span className="acc">{lec.concept.name}</span></>} meta={`${lec.professor} · ${Math.min(shown, lec.script.length)}/${lec.script.length}`}>
+        <button className="btn btn-ghost" onClick={() => setViewer({ materialId: lec.concept.source_material_id, page: lec.concept.source_page })}>Slides</button>
         <Link className="btn btn-ghost" to={`/c/${course.id}/teach?concept=${lec.concept.id}`}>Swap back and teach it</Link>
       </HeadBar>
+      <div className="learn-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Lecture progress">
+        <div className="learn-progress-bar"><span style={{ width: `${pct}%` }} /></div>
+        <span className="mono">{done ? "Lecture done · quiz next" : `Step ${shown} of ${lec.script.length} · next: ${label(next)}`}</span>
+      </div>
 
       <div className="grid-main">
         <div className="stack">
           <section className="classroom lecture-hall">
             <div className="lecture-front">
               <Professor talking={current?.speaker === "professor" || !!(lastAsk && lastAsk.at >= shown - 1)} />
-              <div className="board" style={{ flex: 1 }}>
+              <div className={`board ${slideFile ? "with-slide" : ""}`} style={{ flex: 1 }}>
+              {slideFile && (
+                <button className="slide-thumb" onClick={() => setViewer({ materialId: slideFile.id, page: slideStep.slide.page })} title="Open this slide">
+                  <SlidePage material={slideFile} page={slideStep.slide.page} width={150} />
+                  <span className="mono">p. {slideStep.slide.page} · open ↗</span>
+                </button>
+              )}
                 <span className="board-label">{lec.professor} · {lec.concept.name}</span>
-                <p className="board-text" key={board}>{board}</p>
+                {notes ? (
+                  <div className="chalk" key={`${shown}-${notes.title}`}>
+                    <p className="chalk-title">{notes.title}</p>
+                    {notes.lines.map((l, i) => (
+                      <p key={i} className={`chalk-line ${notes.struck === i ? "struck" : ""}`} style={{ animationDelay: `${0.25 + i * 0.45}s` }}>{l}</p>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="board-text" key={board}>{board}</p>
+                )}
               </div>
             </div>
             <div className="desks five">
@@ -242,8 +274,8 @@ function LectureHall({ course, lec, setLec }) {
                 const st = byKey[m.speaker];
                 const isProf = m.speaker === "professor";
                 return (
-                  <div key={m.id} className={`say ${m.speaker === "you" ? "student" : "sam"} ${isProf ? "prof-say" : ""} ${m.kind === "mistake" ? "mistake" : ""}`} style={st ? { "--kid": COLORS[st.color] } : undefined}>
-                    <span className="mono who">{isProf ? (m.kind === "mistake" ? `${lec.professor} · common mistake` : lec.professor) : m.speaker === "you" ? "You" : st?.name}</span>
+                  <div key={m.id} className={`say ${m.speaker === "you" ? "student" : "sam"} ${isProf ? "prof-say" : ""} ${m.kind === "mistake" || m.kind === "exam" ? "mistake" : ""}`} style={st ? { "--kid": COLORS[st.color] } : undefined}>
+                    <span className="mono who">{isProf ? (m.kind === "mistake" ? `${lec.professor} · common mistake` : m.kind === "exam" ? `${lec.professor} · past exam` : lec.professor) : m.speaker === "you" ? "You" : st?.name}</span>
                     <div className="say-row">
                       {isProf ? <Professor size={30} /> : st ? <KidChip student={st} size={30} /> : null}
                       <div className="bubble">{m.text}</div>
@@ -269,6 +301,7 @@ function LectureHall({ course, lec, setLec }) {
           </section>
         </div>
 
+        {viewer && <SlideViewer courseId={course.id} start={viewer} files={files} onClose={() => setViewer(null)} />}
         <aside className="card stack">
           <div>
             <p className="mono" style={{ marginTop: 0 }}>Swapped seats</p>
@@ -281,7 +314,7 @@ function LectureHall({ course, lec, setLec }) {
             {lec.script.map((s, i) => (
               <div key={i} className={`lec-step ${i < shown ? "done" : ""} ${i === shown - 1 ? "now" : ""}`}>
                 <span>{i < shown ? "✓" : "○"}</span>
-                <span>{s.speaker === "professor" ? { teach: "Introduction", answer: "Answer", mistake: "Common mistake", wrap: "Wrap-up" }[s.kind] : `${byKey[s.speaker]?.name || s.speaker} asks`}</span>
+                <span>{label(s)}</span>
               </div>
             ))}
           </div>

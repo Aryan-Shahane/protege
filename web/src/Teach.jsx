@@ -6,6 +6,7 @@ import { COLORS, Kid, KidChip, useRoster } from "./Classmate.jsx";
 import { LimitNotice } from "./Plans.jsx";
 import { useCourse } from "./Shell.jsx";
 import { HeadBar, Loading } from "./ui.jsx";
+import { SlideViewer } from "./Slides.jsx";
 import { useDictation } from "./useDictation.js";
 
 function useElapsed(startIso) {
@@ -64,6 +65,7 @@ export default function Teach() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [limited, setLimited] = useState(false);
+  const [viewer, setViewer] = useState(null);
   const bottomRef = useRef(null);
   const elapsed = useElapsed(s?.started_at);
   const { roster, byKey } = useRoster();
@@ -177,6 +179,7 @@ export default function Teach() {
   return (
     <main className="page" style={{ maxWidth: 1180 }}>
       <HeadBar title={<>Teaching <span className="acc">{s.concept.name}</span></>} meta={`${s.kind === "recheck" ? "Review · " : ""}${elapsed}`}>
+        <button className="btn btn-ghost" onClick={() => setViewer({ materialId: s.source.material_id, page: s.source.page })}>Slides</button>
         <Link className="btn btn-ghost swap-btn" to={`/c/${course.id}/lecture?concept=${s.concept.id}`} title="The professor teaches this concept and you sit in the class">⇄ Swap seats</Link>
         {active ? (
           <button className="btn btn-ghost" onClick={end} disabled={busy}>End class & see feedback</button>
@@ -184,6 +187,11 @@ export default function Teach() {
           <Link className="btn btn-ghost" to={`/c/${course.id}/feedback/${s.id}`}>See feedback</Link>
         )}
       </HeadBar>
+      <div className="learn-progress" role="progressbar" aria-valuemin={0} aria-valuemax={s.progress.length} aria-valuenow={s.asked} aria-label="Class progress">
+        <div className="learn-progress-bar"><span style={{ width: `${Math.round((100 * s.asked) / Math.max(1, s.progress.length))}%` }} /></div>
+        <span className="mono">{s.sam_done ? "Everyone's asked · end the class for feedback" : `${s.asked} of ${s.progress.length} questions answered`}</span>
+      </div>
+      {viewer && <SlideViewer courseId={course.id} start={viewer} onClose={() => setViewer(null)} />}
 
       <div className="grid-main">
         <div className="stack">

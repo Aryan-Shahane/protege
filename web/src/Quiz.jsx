@@ -5,6 +5,7 @@ import { api } from "./api.js";
 import { KidChip, useRoster } from "./Classmate.jsx";
 import { useCourse } from "./Shell.jsx";
 import { HeadBar, Loading } from "./ui.jsx";
+import { SlideViewer } from "./Slides.jsx";
 
 const MARK = { right: ["Right", "ok"], half: ["Half", "warn"], wrong: ["Wrong", "bad"] };
 const ORDINAL = ["", "1st", "2nd", "3rd", "4th", "5th"];
@@ -17,6 +18,11 @@ export default function Quiz() {
   const [answers, setAnswers] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [viewer, setViewer] = useState(null);
+  const [allFiles, setAllFiles] = useState(null);
+  useEffect(() => {
+    api(`/courses/${course.id}/materials`).then((f) => setAllFiles(f.filter((m) => m.page_count > 0))).catch(() => setAllFiles([]));
+  }, [course.id]);
 
   useEffect(() => {
     api(`/quizzes/${quizId}`).then(setQ).catch((e) => setError(e.message));
@@ -47,6 +53,7 @@ export default function Quiz() {
 
   return (
     <main className="page" style={{ maxWidth: 900 }}>
+      {viewer && <SlideViewer courseId={course.id} start={viewer} files={allFiles} onClose={() => setViewer(null)} />}
       <HeadBar title={<>{q.kind === "test" ? "Unit" : "Pop"} <span className="acc">{q.kind === "test" ? "test" : "quiz"}</span></>} meta={q.title}>
         <Link className="btn btn-ghost" to={`/c/${course.id}/lecture`}>All lectures</Link>
       </HeadBar>
@@ -84,6 +91,12 @@ export default function Quiz() {
                 <span className="mono">{i + 1} · {x.concept}</span>
                 {r && <span className={`chip ${MARK[r.mark][1]}`}>{MARK[r.mark][0]}</span>}
               </div>
+              {x.source && (
+                <p className="mono quiz-source">
+                  From your past exam · {x.source}
+                  {x.material_id && <> · <button type="button" className="btn-link" onClick={() => setViewer({ materialId: x.material_id, page: x.page })}>see the original page</button></>}
+                </p>
+              )}
               <p className="quiz-prompt">{x.prompt}</p>
               {x.type === "mc" ? (
                 <div className="quiz-options">
