@@ -51,7 +51,7 @@ export default function Shell() {
           {TABS.map(([path, num, label]) => (
             <NavLink key={path} to={`/c/${course.id}/${path}`} className={({ isActive }) => (isActive ? "active" : "")}>
               <span className="num">{num}</span>
-              {label}
+              {path === "exam" && course.mode === "self" ? "Plan" : label}
             </NavLink>
           ))}
         </nav>

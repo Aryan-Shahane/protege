@@ -6,6 +6,7 @@ import { api } from "./api.js";
 import { COLORS, Kid, KidChip, useRoster } from "./Classmate.jsx";
 import { useCourse } from "./Shell.jsx";
 import { HeadBar, Loading } from "./ui.jsx";
+import { PracticeLinks } from "./ui.jsx";
 import { SlidePage, SlideViewer, useSlideFiles } from "./Slides.jsx";
 
 const INK = "#141412";
@@ -303,6 +304,7 @@ function LectureHall({ course, lec, setLec }) {
 
         {viewer && <SlideViewer courseId={course.id} start={viewer} files={files} onClose={() => setViewer(null)} />}
         <aside className="card stack">
+          {lec.concept.links?.length > 0 && <PracticeLinks links={lec.concept.links} />}
           <div>
             <p className="mono" style={{ marginTop: 0 }}>Swapped seats</p>
             <p className="faint small" style={{ margin: 0 }}>

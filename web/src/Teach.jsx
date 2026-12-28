@@ -6,6 +6,7 @@ import { COLORS, Kid, KidChip, useRoster } from "./Classmate.jsx";
 import { LimitNotice } from "./Plans.jsx";
 import { useCourse } from "./Shell.jsx";
 import { HeadBar, Loading } from "./ui.jsx";
+import { PracticeLinks } from "./ui.jsx";
 import { SlideViewer } from "./Slides.jsx";
 import { useDictation } from "./useDictation.js";
 
@@ -305,7 +306,7 @@ export default function Teach() {
         <aside className="card stack">
           {s.source.quote && (
             <div>
-              <p className="mono" style={{ marginTop: 0 }}>From your slides</p>
+              <p className="mono" style={{ marginTop: 0 }}>{course.mode === "self" ? "From your notes" : "From your slides"}</p>
               <p className="serif" style={{ fontSize: 21, lineHeight: 1.3, margin: 0 }}>“{s.source.quote}”</p>
               {(s.source.material || s.source.page) && (
                 <p className="mono" style={{ marginBottom: 0 }}>{s.source.page ? `p. ${s.source.page}` : s.source.material}</p>
@@ -313,6 +314,12 @@ export default function Teach() {
             </div>
           )}
           {s.source.quote && <hr className="divider" style={{ margin: 0 }} />}
+          {s.links?.length > 0 && (
+            <>
+              <PracticeLinks links={s.links} />
+              <hr className="divider" style={{ margin: 0 }} />
+            </>
+          )}
           <div>
             <div className="spread">
               <span className="mono">Questions asked</span>

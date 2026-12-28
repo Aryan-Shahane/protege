@@ -39,13 +39,14 @@ export default function AuthPage({ mode }) {
           <ThemeToggle />
         </div>
         <div>
-          <p className="mono">For college STEM students</p>
+          <p className="mono">For your classes, and for everything you learn on your own</p>
           <h1 className="h-display">
             Learn it by <span className="acc">teaching</span> it.
           </h1>
           <p className="muted" style={{ maxWidth: 460, fontSize: 17, marginTop: 20 }}>
-            Upload your course materials. Teach each concept to a class of AI students who ask the questions a curious
-            classmate would. See exactly what you understand before the exam does.
+            Bring your course materials, or pick something to learn with no class at all, like coding interview prep.
+            Teach each concept to a class of AI students who ask the questions a curious classmate would, and see exactly
+            what you understand.
           </p>
         </div>
         <ol className="auth-steps">
