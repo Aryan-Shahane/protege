@@ -174,3 +174,13 @@ class ClassStudent(SQLModel, table=True):
     user_id: int = Field(foreign_key="user.id", index=True)
     key: str  # sam | juno | rafa | wren
     name: str
+
+
+# Study tools · the class's practice exam scores
+
+class PracticeExam(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    course_id: int = Field(foreign_key="course.id", index=True)
+    score: int
+    created_at: datetime = Field(default_factory=utcnow)
