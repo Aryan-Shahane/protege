@@ -166,3 +166,36 @@ a.concept-card:hover { border-color: var(--line-strong); }
 .bar-row { margin-top: 14px; }
 .bar { height: 3px; background: var(--line); border-radius: 2px; margin-top: 6px; overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--ink); }
+
+/* F4 · Concept page */
+.quote { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-size: 21px; line-height: 1.35; margin: 0 0 8px; }
+.dim-row { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.dim-row:last-child { border-bottom: 0; }
+.ask-list { margin: 0 0 22px; padding-left: 20px; display: grid; gap: 4px; }
+.pick-row { text-decoration: none; }
+.pick-row:hover { border-color: var(--line-strong); }
+
+/* F5 · Teaching session */
+.chat { padding: 0; display: flex; flex-direction: column; min-height: 560px; }
+.chat-log { flex: 1; padding: 28px; display: flex; flex-direction: column; gap: 18px; max-height: 62vh; overflow-y: auto; }
+.say { display: flex; flex-direction: column; gap: 6px; max-width: 78%; }
+.say .who { font-size: 10px; }
+.say .bubble { padding: 12px 18px; line-height: 1.55; white-space: pre-wrap; }
+.say.sam .bubble { background: var(--s2); border: 1px solid transparent; border-radius: 6px 20px 20px 20px; }
+.say.sam.now .bubble { border-color: var(--ink); font-size: 17px; }
+.say.student { align-self: flex-end; align-items: flex-end; }
+.say.student .bubble { background: var(--you); border: 1px solid var(--you-line); border-radius: 20px 6px 20px 20px; }
+.say.hint { align-self: center; max-width: 90%; }
+.say.hint .bubble { border: 1px dashed var(--line-strong); border-radius: 14px; color: var(--muted); font-size: 14px; }
+.done-note { align-self: center; color: var(--muted); font-size: 13px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; }
+.composer { border-top: 1px solid var(--line); padding: 20px 28px; }
+.composer textarea { width: 100%; background: transparent; border: 0; resize: none; font-size: 16px; line-height: 1.6; outline: none; margin-bottom: 10px; }
+.segments { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 10px 0 16px; }
+.segments span { height: 3px; border-radius: 2px; background: var(--line); }
+.segments span.done { background: var(--ink); }
+.segments span.current { background: var(--partial); }
+.ask-progress { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 14px; color: var(--muted); }
+.ask-progress li span { display: inline-block; width: 18px; color: var(--faint); }
+.ask-progress li.done span { color: var(--ink); }
+.ask-progress li.current { color: var(--text); font-weight: 500; }
+.ask-progress li.current span { color: var(--ink); }

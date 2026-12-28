@@ -14,8 +14,9 @@ export function SessionProvider({ children }) {
     }
     api("/auth/me")
       .then(setUser)
-      .catch(() => {
-        setToken(null);
+      .catch((err) => {
+        // Only a rejected token signs you out. A server that's briefly down shouldn't.
+        if (err.status === 401) setToken(null);
         setUser(null);
       });
   }, []);

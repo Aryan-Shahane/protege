@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { api } from "./api.js";
 import AuthPage from "./AuthPage.jsx";
+import ConceptPage from "./ConceptPage.jsx";
 import MapPage from "./MapPage.jsx";
 import NewCourse from "./NewCourse.jsx";
 import ReviewMap from "./ReviewMap.jsx";
 import Settings from "./Settings.jsx";
 import Shell from "./Shell.jsx";
+import Teach from "./Teach.jsx";
 import { SessionProvider, useSession } from "./session.jsx";
 import Upload from "./Upload.jsx";
 import { HeadBar, Loading } from "./ui.jsx";
@@ -59,9 +61,10 @@ export default function App() {
           <Route path="map" element={<MapPage />} />
           <Route path="upload" element={<Upload />} />
           <Route path="review" element={<ReviewMap />} />
-          <Route path="concept/:conceptId" element={<ComingSoon title="Concept" />} />
-          <Route path="teach" element={<ComingSoon title="Teach Sam" />} />
+          <Route path="concept/:conceptId" element={<ConceptPage />} />
+          <Route path="teach" element={<Teach />} />
           <Route path="feedback" element={<ComingSoon title="Feedback" />} />
+          <Route path="feedback/:sessionId" element={<ComingSoon title="Feedback" />} />
           <Route path="exam" element={<ComingSoon title="Exam plan" />} />
           <Route path="settings" element={<Settings />} />
         </Route>
