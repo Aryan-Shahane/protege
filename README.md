@@ -1,95 +1,75 @@
-# protégé · Classroom
+# protégé · Professor mode
 
-**You're the teacher. The class learns from you.**
+**Swap seats. A professor teaches, and you're one of the students.**
 
-This branch is a separate take on protégé. Instead of explaining a concept to one AI learner, you teach from the front of a classroom of four AI students. They raise their hands, you call on them, they react as your explanations land, and they remember what you taught them.
+This branch builds on the [classroom branch](https://github.com/Aryan-Shahane/protege/tree/classroom#readme), where you teach four AI students from the front of the class. Hit **⇄ Swap seats** and the roles flip: Professor Hale lectures, and you sit in the class next to Sam, Juno, Rafa and Wren. They ask their usual questions, you can raise your hand any time, and afterwards everyone takes the same quiz.
 
-> This is a standalone experiment and is not planned for merging into `main`. For the product itself, see the [README on main](https://github.com/Aryan-Shahane/protege/tree/main#readme).
+> This is an experiment on top of `classroom` and isn't planned for merging yet. For the core product, see the [README on main](https://github.com/Aryan-Shahane/protege/tree/main#readme).
 
-![The classroom: Sam just got your answer, and every student with a question left has a hand up](docs/screens/classroom-hands-up.png)
+![Professor Hale lectures; Rafa asks what a bigger sample changes, and you're at the desk in the middle](docs/screens/professor-lecture.png)
 
 ---
 
-## The class
+## Why swap
 
-Each student is curious about one part of understanding, so together they cover all four C·A·R·T dimensions.
+Teaching is where protégé measures understanding, but sometimes you don't know a concept well enough to teach it yet. Sitting in on a short lecture first, then checking yourself with a quiz, gives you something to start from. Then you swap back and teach it, which is still where your C·A·R·T marks come from.
 
-| Student | Personality | Asks about | Typical question |
-| --- | --- | --- | --- |
-| **Sam** | The curious one | Comprehension | "What is it, really?" |
-| **Juno** | The hands-on one | Application | "Can you show me an example?" |
-| **Rafa** | The skeptic | Reasoning | "But what if the sample got bigger?" |
-| **Wren** | The big-picture one | Transfer | "Where else does this show up?" |
+## The lecture
 
-You can rename them. The avatars are original art made of simple shapes.
+**⇄ Swap seats** is on the Teach and Class pages. Pick a concept, or sit in straight from the lesson you're on.
 
-## How a lesson plays
+1. **Professor Hale introduces the concept** from its summary and quotes your own slides, with the file and page.
+2. **Your classmates ask their questions**, one each, in the order they always do: Sam asks what it is, Juno wants a real example, Rafa asks what changes and why, and Wren asks where else it shows up. The professor answers each.
+3. **A common mistake.** Before the examples, the professor warns about the concept's most common mix-up (the same ones the classroom's mix-up board watches for).
+4. **You raise your hand.** Type a question at any point. The professor answers from your materials, and your question appears where you asked it. Ask something that repeats a common mistake and you'll be told so.
+5. **Continue** steps through the lecture. A checklist on the right shows where you are.
 
-1. **The board** shows today's lesson and the question being asked.
-2. **A student asks.** If they remember a concept you taught earlier, they bring it up first, quoting your words: *"We remember Sampling distributions! You told us: …"*
-3. **You answer**, typing or out loud with **Speak** (your browser turns speech into text you can edit before sending). If it's too short, the student looks puzzled and asks again. If it contains a common misconception, they question it. If you just paste your notes, they ask you to say it your own way.
-4. **Your answer lands.** That student pops a *Got it!*, and everyone with a question left raises a hand.
-5. **You call on someone**, in any order, or hit **Pick for me**. The order matters: students build on what you've already told the class. Call on Rafa after Juno and he reuses your example: *"Okay, take your example: … What changes if…"*
-6. **Mix-ups come back.** If the class picked up a misconception from you earlier, Juno reads it back from their notes (*"I wrote this down: … That's right, isn't it?"*). Correct it with the right idea and it's marked fixed. Just saying "no" gets *"so what should it say instead?"*; agreeing keeps it in their notes.
-7. **Classmates disagree.** Wren believes a common mix-up and Rafa doesn't: *"Wren thinks “Failing to reject proves the null.” I say that's wrong. Who's right, and why?"* Settle it with a reason. Side with the wrong one and the class learns the mix-up from you.
-8. **Class dismissed** once everyone has asked. Feedback shows which student understood each dimension ("Rafa got it", "Juno half gets it").
+Professor Hale is original art made from simple shapes, like the students.
 
-![Rafa and Wren disagree, and you settle it](docs/screens/classroom-debate.png)
+## Quizzes and the unit test
 
-![Juno builds on your definition, after you corrected a mix-up from their notes](docs/screens/classroom-builds-on.png)
+After the lecture, **Take the quiz**. Everyone in the class takes it: you and your four classmates.
 
-![A short answer leaves Rafa confused, so he asks you to explain it differently](docs/screens/classroom-confused.png)
+| Question | What it checks |
+| --- | --- |
+| Which of these describes the concept? | The definition, against other concepts' definitions |
+| True or false: a common mistake | Whether you'd fall for the mix-up |
+| Which line from your slides is about it? | Whether you can find it in your own materials |
+| Explain it in your own words | Short answer, graded on the key ideas (the same ones the evaluator looks for) |
 
-Students never grade you. Scores still come from the separate evaluator, with quotes from your explanation as evidence. Only your own words are scored: runs of seven or more words copied from your notes are left out, so a pasted definition earns nothing while your own explanation around it still counts.
+Wrong options never mention the concept itself, so none of them can be argued right.
 
-![Feedback shows which student got each dimension](docs/screens/classroom-feedback.png)
+The **unit test** (on the Swap seats page) asks the definition and true-or-false questions for up to five concepts you can reach on your map, plus one short answer.
 
-## The Class page
+**Results.** You see your score, where you placed in the class, and each classmate's score. Every question shows what you picked, the right answer and why. Answers are never sent to your browser before you hand it in, and you can only hand it in once.
 
-![The Class page: each student's grade and the class average](docs/screens/classroom-class-page.png)
+**How your classmates do.** Each one is good at one kind of question (Sam at definitions, Rafa at spotting mistakes, Juno at finding it in the slides; Wren is steady on everything), and they all do better on concepts you've already taught them in class. So teaching the class pays off when they sit a quiz too.
 
-- **Grades from D to A+.** Each student has their own letter grade for how much of the course they understand (D, D+, C-, … A, A+). The **class average** is the mean of the four. It's the class's report card, not yours.
-- **XP behind the grades.** A student gains 10 xp when they fully get a concept from you, and 4 when it's still shaky. Re-teaching the same concept doesn't add more.
-- **What each student remembers,** in your own words, marked *Remembers*, *Shaky*, *Getting fuzzy* or *Forgetting*.
-- **Needs a refresher.** A week after the class learns a concept, they get fuzzy. Leave it another week and they start forgetting: that concept stops counting toward their grades until you review it.
-- **Class mix-ups.** Misconceptions the class picked up from you, which Juno will bring back up next time.
+![Quiz results: you placed 3rd of 5, with each classmate's score](docs/screens/professor-quiz.png)
 
-The map's **Your class** card shows each student's face and grade, plus the class average.
+## What it doesn't change
 
-## What's different from main
+Quiz and test scores are kept separately and don't change your C·A·R·T marks. Those still only come from teaching, because a multiple-choice score can't show understanding the way an explanation can.
 
-**API**
-- `classroom.py`: the roster, the classroom summary, and renaming.
-  - `GET /api/classroom`, `PATCH /api/classroom/students/{key}`.
-  - `GET /api/courses/{id}/classroom`: memories, forgetting, mix-ups, XP, each student's grade and the class average.
-- `POST /api/sessions/{id}/call` calls on a student with a raised hand. The student builds on your earlier answers.
-- A "settle" question: when an open misconception exists on this concept or one it builds on, Juno reads it back for you to correct. A correction only counts if it explains the right idea, not just "no".
-- A "debate" question: two students argue over one of the concept's known mix-ups. Siding with the wrong one opens it as a class mix-up. Reviews skip it.
-- Copy check: a student asks you to rephrase when an answer matches your notes word for word, and the evaluator scores only the words you wrote yourself.
-- Session responses now include `current` (who has the floor), `hands` (who's waiting), and a `speaker` on every message.
-- New table `ClassStudent` stores the names you give the students.
-- The mock AI waits for you to call on someone instead of moving straight to the next question.
+## API
 
-**Web**
-- `Classmate.jsx`: avatar art, moods (asking, confused, happy, fuzzy), raised-hand animation, shared roster.
-- `Classroom.jsx`: the Class page and the map card.
-- `Teach.jsx`: the classroom scene (board, desks, calling on students) above the chat, plus the **Speak** button.
-- `useDictation.js`: speech input through the browser's speech recognition (Chrome and Edge; the button hides where it's unsupported).
-- Phone layout: all four desks fit in one row.
-- A new **Class** tab in the nav, and wording across the app that talks about teaching the class.
+All routes need the signed-in user and only see that user's courses.
 
-**Tests**
-- `test_classroom.py` covers calling on students in any order, building on answers, mix-up read-backs, debates, copied answers, forgetting, grades and renaming.
-- The existing tests now call on the next raised hand.
+| Route | What it does |
+| --- | --- |
+| `POST /api/concepts/{id}/lecture` | Starts a lecture: the professor's script, with the classmates' questions |
+| `GET /api/lectures/{id}` | A lecture and your questions so far |
+| `POST /api/lectures/{id}/ask` | Ask the professor a question |
+| `POST /api/lectures/{id}/quiz` | A quiz on the lecture's concept |
+| `POST /api/courses/{id}/unit-test` | A unit test across concepts |
+| `POST /api/quizzes/{id}/submit` | Hand it in: your marks, explanations, classmates' scores and your place |
+| `GET /api/quizzes/{id}` · `GET /api/courses/{id}/quizzes` | One attempt, or your recent scores |
 
-## Run it
-
-Setup is the same as on main. See [Run it locally](https://github.com/Aryan-Shahane/protege/tree/main#run-it-locally). For the fastest look, create a course, choose **Use sample statistics notes** on the upload step, and teach **Sampling distributions**.
+Two new tables, `Lecture` and `QuizAttempt`. The professor goes through the same AI boundary as the students (`ai.get_ai()`), so Azure OpenAI can replace the rule-based stand-in in [`api/mock_professor.py`](api/mock_professor.py). Code: [`api/professor.py`](api/professor.py), [`web/src/Lecture.jsx`](web/src/Lecture.jsx), [`web/src/Quiz.jsx`](web/src/Quiz.jsx). Tests: [`api/test_professor.py`](api/test_professor.py).
 
 ## Open questions
 
-- Does picking who goes next feel fun, or like an extra click? A setting could let the class pick automatically.
-- Do letter grades motivate, or start to feel like being graded yourself?
-- How smart can the mock checks get before a real model takes over? Right now "explains the right idea" means mentioning the concept's key terms.
-- Would a real model play four personalities convincingly, or should each student be a separate prompt?
-- Browser speech recognition in Chrome sends audio to Google. A production version would use Azure Speech instead.
+- Does sitting in on a lecture first make students better teachers afterwards, or do they just repeat the professor? Worth measuring: compare C·A·R·T marks for concepts taught with and without a lecture first.
+- Should the professor be able to call on you, the way you call on students in classroom mode?
+- The rule-based professor is only as good as the slides. A real model could explain with its own examples, but it must stay grounded in the student's materials.
+- Classmates' quiz scores are simulated. Should they instead answer from what each one actually remembers of your lessons?
