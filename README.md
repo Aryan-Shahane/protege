@@ -118,12 +118,49 @@ flowchart LR
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | Next.js on Azure Static Web Apps |
+| Frontend | React (Vite) on Azure Static Web Apps |
 | Backend API | FastAPI on Azure Container Apps |
 | AI | Azure OpenAI (Sam, evaluator, concept extraction), Azure AI Search, Document Intelligence, Content Safety |
 | Data | Azure Database for PostgreSQL, Blob Storage |
 | Background jobs | Azure Functions (rechecks, plan updates) |
 | Operations | Application Insights, Key Vault |
+
+## Run it locally
+
+The MVP runs with a **mock AI** by default, so no Azure keys are needed. Sam and the evaluator use scripted, rule-based behavior until Azure OpenAI is connected.
+
+You need Python 3.11+ and Node 20+.
+
+**API** (FastAPI, port 8000):
+
+```bash
+cd api
+python -m venv .venv
+.venv/Scripts/activate        # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
+```
+
+**Web app** (Vite + React, port 5173), in a second terminal:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The web app forwards `/api` calls to the API.
+
+**Tests:** `cd api && pytest`
+
+### Repository layout
+
+| Path | What's there |
+| --- | --- |
+| `api/` | FastAPI backend: data model, mock AI, Sam, evaluator, scheduling |
+| `web/` | Vite + React frontend |
+| `docs/screens/` | Mockup screenshots |
+| `MVP.md` | Product specification |
 
 ## What the MVP has to prove
 
@@ -137,5 +174,5 @@ flowchart LR
 | --- | --- |
 | Product spec | Done: [MVP.md](MVP.md) |
 | UI design | Done: 15 screens, dark and light themes |
-| MVP build | Starting |
+| MVP build | In progress, with a mock AI |
 | Target | Microsoft Imagine Cup 2027, Student Startup category (deadline Feb 28, 2027) |
