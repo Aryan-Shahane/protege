@@ -320,3 +320,45 @@ textarea.input { resize: vertical; font-family: inherit; line-height: 1.5; }
 .face-grade { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
 .face-grade .mono { font-size: 10px; color: var(--text); }
 @media (max-width: 640px) { .grade-row { grid-template-columns: repeat(3, 1fr); } .grade-cell:nth-child(4) { border-left: 0; } }
+
+/* Study tools · progress, achievements, share card, calendar, exam week */
+.progress-big { font: 600 64px/1 "Inter Tight", sans-serif; letter-spacing: -0.03em; color: var(--ink); margin: 14px 0 12px; }
+.progress-track { height: 10px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.progress-track span { display: block; height: 100%; background: var(--accent); border-radius: 999px; box-shadow: inset 0 0 0 1px var(--accent-edge); transition: width 0.6s ease; }
+.check-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; flex-wrap: wrap; }
+.check-row:hover { color: var(--ink); }
+.check-box { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--line-strong); display: grid; place-items: center; font-size: 13px; flex: none; }
+.check-box.done { background: var(--accent); color: var(--on-accent); border-color: var(--accent-edge); }
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.badge { display: flex; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; opacity: 0.6; }
+.badge.on { opacity: 1; border-color: var(--line-strong); }
+.badge-icon { font-size: 22px; line-height: 1; color: var(--muted); }
+.badge.on .badge-icon { color: var(--ink); }
+.badge-title { margin: 0 0 4px; font-weight: 600; }
+.badge-meta { margin: 8px 0 0; font-size: 11px; }
+.share-canvas { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); display: block; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-head { text-align: center; padding: 4px 0 8px; font-size: 11px; }
+.cal-day { aspect-ratio: 1 / 0.9; border: 1px solid var(--line); border-radius: 10px; background: none; color: inherit; font: inherit; display: flex; flex-direction: column; justify-content: space-between; padding: 6px 8px; cursor: pointer; text-align: left; }
+.cal-day:hover { border-color: var(--line-strong); }
+.cal-day.out { opacity: 0.35; }
+.cal-day.today { border-color: var(--accent-edge); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.cal-day.picked { outline: 2px solid var(--ink); outline-offset: -1px; }
+.cal-day.exam span:first-child { color: var(--warn); font-weight: 700; }
+.cal-dots { display: flex; gap: 3px; flex-wrap: wrap; }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); }
+.dot.taught { background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-edge); }
+.dot.review { background: var(--warn); opacity: 0.6; }
+.dot.forgetting { background: var(--warn); }
+.dot.exam { background: var(--ink); outline: 2px solid var(--warn); }
+.dot.plan { background: var(--muted); }
+.cal-legend { margin-top: 14px; gap: 14px; flex-wrap: wrap; }
+.cal-event { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.exam-week { margin-bottom: 20px; border-color: var(--accent-edge); }
+.exam-result { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; }
+.exam-item { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; }
+.exam-item .chip { margin-left: auto; flex: none; }
+@media (max-width: 640px) {
+  .cal-day { padding: 4px; font-size: 12px; }
+  .progress-big { font-size: 48px; }
+}

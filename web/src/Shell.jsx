@@ -15,6 +15,8 @@ const TABS = [
   ["teach", "03", "Teach"],
   ["feedback", "04", "Feedback"],
   ["exam", "05", "Exam plan"],
+  ["calendar", "06", "Calendar"],
+  ["progress", "07", "Progress"],
 ];
 
 function initials(name = "") {
