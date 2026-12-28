@@ -8,7 +8,7 @@ import re
 from collections import Counter
 
 from packs import PACKS
-from textutil import best_sentence, clip, content_words, norm, sentences
+from textutil import COPIED, best_sentence, clip, content_words, copied_ratio, norm, sentences
 
 # Lines that look like slide titles but aren't concepts.
 _SKIP_HEADINGS = re.compile(
@@ -163,17 +163,35 @@ _MORE = [
     "Sorry, I'm still fuzzy on that part. What do you mean?",
 ]
 _DONE = "We all get it now. Thanks, teacher! End the session whenever you're ready."
+_COPIED = "That sounds word for word like the notes. Can you say it the way you'd explain it to us?"
+_CORRECTED = "Oh! Good thing I asked. I'm fixing my notes."
+_KEPT = "Okay, I'll keep it in my notes then."
+_SETTLE_MORE = "Hm, so is my note right or wrong? And what should it say?"
+# Words that signal the teacher is correcting a claim rather than agreeing with it.
+_CORRECTION = re.compile(r"\b(no|nope|not|isn'?t|aren'?t|doesn'?t|don'?t|wrong|incorrect|false|actually|mistake|careful|misconception)\b", re.I)
+
+# When a student is called on after you've answered someone else, they build
+# on what you said: the order you call on them changes the conversation.
+_BUILDS_ON = {
+    "distinguish": ("define", "You said \u201c{q}\u201d. "),
+    "apply": ("define", "So if it's \u201c{q}\u201d... "),
+    "whatif": ("apply", "Okay, take your example: \u201c{q}\u201d. "),
+    "transfer": ("apply", "You used \u201c{q}\u201d as an example. "),
+}
 
 
 def sam_open(ctx):
     """The first question and the starting state. If the class remembers a
     prerequisite you taught, they bring it up first."""
     state = {"i": 0, "asked": [0], "followed": [], "probed": [], "done": False}
+    if ctx.get("settle"):
+        state["settle"] = ctx["settle"]
     q = ctx["questions"][0]
     text = q[2]
     r = ctx.get("recall")
     if r:
-        text = f"We remember {r['concept']}! You told us: \u201c{clip(r['quote'], 140)}\u201d So, next one: {q[2]}"
+        example = f" And your example: \u201c{clip(r['example'], 90)}\u201d" if r.get("example") else ""
+        text = f"We remember {r['concept']}! You told us: \u201c{clip(r['quote'], 120)}\u201d{example} So, next one: {q[2]}"
     return {"text": text, "target": q[0], "state": state}
 
 
@@ -189,7 +207,12 @@ def sam_call(ctx, state, idx):
     state["asked"] = asked(state) + [idx]
     state["i"] = idx
     q = ctx["questions"][idx]
-    return {"text": q[2], "target": q[0], "state": state}
+    text = q[2]
+    build = _BUILDS_ON.get(q[0])
+    earlier = (ctx.get("answers") or {}).get(build[0]) if build else None
+    if earlier:
+        text = build[1].format(q=clip(earlier, 90)) + text
+    return {"text": text, "target": q[0], "state": state}
 
 
 def _misconception_hit(ctx, text):
@@ -211,6 +234,13 @@ def sam_reply(ctx, state, answer):
         return {"text": "Hands are up! Call on someone to keep going.", "target": "", "state": state}
     target = qs[i][0]
 
+    if target == "settle":
+        return _settle_reply(ctx, state, answer, i)
+
+    if copied_ratio(answer, [t for _, _, t in ctx["pages"]]) >= COPIED and target not in state.setdefault("copied", []):
+        state["copied"].append(target)
+        return {"text": _COPIED, "target": target, "state": state}
+
     miss = _misconception_hit(ctx, answer)
     if miss and miss["key"] not in state["probed"]:
         state["probed"].append(miss["key"])
@@ -220,15 +250,31 @@ def sam_reply(ctx, state, answer):
         state["followed"].append(target)
         return {"text": _MORE[len(state["followed"]) % len(_MORE)], "target": target, "state": state}
 
+    return _landed(state, qs, target, _ACKS[i % len(_ACKS)])
+
+
+def _landed(state, qs, target, ack):
+    """Answer landed: the asker thanks you, and the rest raise their hands."""
     state["asked"] = asked(state)
     if len(state["asked"]) >= len(qs):
         state["done"] = True
         state["i"] = None
         return {"text": _DONE, "target": "", "state": state}
-
-    # Answer landed: the asker thanks you, and the rest raise their hands.
     state["i"] = None
-    return {"text": _ACKS[i % len(_ACKS)], "target": target, "state": state}
+    return {"text": ack, "target": target, "state": state}
+
+
+def _settle_reply(ctx, state, answer, i):
+    """A student read back a mix-up from their notes. Correcting it fixes it;
+    agreeing keeps it in their notes."""
+    corrected = bool(_CORRECTION.search(answer))
+    if len(answer.split()) < 6 and "settle" not in state["followed"]:
+        state["followed"].append("settle")
+        return {"text": _SETTLE_MORE, "target": "settle", "state": state}
+    m = state.get("settle") or {}
+    if corrected:
+        state.setdefault("settled", []).append(m.get("key"))
+    return _landed(state, ctx["questions"], "settle", _CORRECTED if corrected else _KEPT)
 
 
 def hint(ctx, state):

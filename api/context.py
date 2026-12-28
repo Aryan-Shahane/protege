@@ -57,3 +57,14 @@ def _for_kind(questions, kind):
     if kind != "recheck":
         return questions
     return [q for q in questions if q[0] in RECHECK_QUESTIONS]
+
+
+def for_session(ctx: dict, state: dict) -> dict:
+    """Add what's specific to one class: a mix-up a student reads back from
+    their notes (asked right after the opening question)."""
+    m = state.get("settle")
+    if m and not any(q[0] == "settle" for q in ctx["questions"]):
+        where = "earlier" if m.get("same") else f"when we did {m['concept']}"
+        text = f"Wait, I wrote this down {where}: \u201c{m['label']}.\u201d That's right, isn't it?"
+        ctx["questions"] = ctx["questions"][:1] + [("settle", "Settle a mix-up from the class's notes", text)] + ctx["questions"][1:]
+    return ctx

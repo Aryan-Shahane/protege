@@ -67,6 +67,19 @@ def run_evaluation(db: Session, s: TeachSession) -> None:
         if m.status == "open" and key not in found and m.first_session_id != s.id and understood:
             m.status, m.fixed_session_id, m.updated_at = "fixed", s.id, utcnow()
             db.add(m)
+    # A mix-up the class read back from its notes, and you corrected, is fixed too,
+    # even when it came from a concept this one builds on.
+    import json
+
+    settled = (json.loads(s.state_json or "{}").get("settled") or [])
+    for key in filter(None, settled):
+        for m in db.exec(
+            select(Misconception).where(Misconception.user_id == s.user_id, Misconception.key == key, Misconception.status == "open")
+        ).all():
+            if key in found and m.concept_id == concept.id:
+                continue  # you repeated it again later in the same class
+            m.status, m.fixed_session_id, m.updated_at = "fixed", s.id, utcnow()
+            db.add(m)
     db.commit()
 
     from planner import after_evaluation

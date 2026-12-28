@@ -47,3 +47,25 @@ def best_sentence(text: str, phrases, min_words: int = 1) -> str:
 def clip(text: str, limit: int = 220) -> str:
     text = text.strip()
     return text if len(text) <= limit else text[: limit - 1].rsplit(" ", 1)[0] + "…"
+
+
+def _shingles(text: str, n: int = 5) -> set:
+    w = words(text)
+    return {" ".join(w[i : i + n]) for i in range(len(w) - n + 1)}
+
+
+def copied_ratio(answer: str, sources) -> float:
+    """Share of the answer's 5-word runs that appear word for word in the sources.
+
+    Catches pasted definitions without flagging a few shared technical terms.
+    """
+    mine = _shingles(answer)
+    if len(words(answer)) < 10 or not mine:
+        return 0.0
+    theirs = set()
+    for s in sources:
+        theirs |= _shingles(s)
+    return len(mine & theirs) / len(mine)
+
+
+COPIED = 0.5  # at or above this, the answer counts as copied from the notes

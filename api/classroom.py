@@ -2,10 +2,13 @@
 
 Each student is curious about one C·A·R·T dimension and asks that kind of
 question. They remember what you taught them (your own words, from the
-evaluator's evidence), get fuzzy when a recheck is due, and the class levels
-up as they understand more. Students never grade: scoring stays with the
-separate evaluator.
+evaluator's evidence), get fuzzy when a recheck is due and start forgetting
+if it's left too long. The class earns a letter grade, D up to A+, for how
+much of the course it understands. That grade is the class's report card,
+not yours: your scores stay with the separate evaluator.
 """
+import math
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field as PField
 from sqlmodel import Session, select
@@ -26,10 +29,31 @@ ROSTER = [
 ]
 BY_KEY = {s["key"]: s for s in ROSTER}
 
-# Which student asks which of the five questions.
-ASKER = {"define": "sam", "distinguish": "sam", "apply": "juno", "whatif": "rafa", "transfer": "wren"}
+# Which student asks which question. "settle" is Juno reading back a mix-up
+# from their notes, for you to confirm or correct.
+ASKER = {"define": "sam", "distinguish": "sam", "apply": "juno", "whatif": "rafa", "transfer": "wren", "settle": "juno"}
 
-CLASS_TITLES = ["First day", "Getting the hang of it", "Study group", "Sharp class", "Honors class", "Top of the school"]
+# The class's grade climbs in equal steps of the course's total xp; A+ means
+# every student fully understands every concept.
+GRADES = ["D", "D+", "C-", "C", "C+", "B-", "B", "B+", "A-", "A", "A+"]
+GRADE_TITLES = {"D": "First day", "C": "Getting the hang of it", "B": "Sharp class", "A": "Honors class", "A+": "Top of the school"}
+
+FORGET_AFTER_DAYS = 7  # this long past a due review, the class starts forgetting
+
+
+def grade_for(xp: int, max_xp: int) -> dict:
+    step = max_xp / (len(GRADES) - 1) if max_xp else 0
+    idx = min(len(GRADES) - 1, int(xp // step)) if step else 0
+    grade = GRADES[idx]
+    nxt = GRADES[idx + 1] if idx + 1 < len(GRADES) else None
+    return {
+        "grade": grade,
+        "grade_index": idx,
+        "title": GRADE_TITLES.get(grade, GRADE_TITLES[grade[0]]),
+        "next_grade": nxt,
+        "grade_floor_xp": math.ceil(idx * step),
+        "next_grade_xp": math.ceil((idx + 1) * step) if nxt else max_xp,
+    }
 
 
 def student_for(question_key: str) -> str:
@@ -67,25 +91,58 @@ def recall(db: Session, user_id: int, concept: Concept) -> dict | None:
         e = evals.get((rid, "C"))
         if e and e.mark == "shown":
             prev = db.get(Concept, rid)
-            return {"concept": prev.name, "quote": e.evidence, "student": "sam"}
+            ex = evals.get((rid, "A"))
+            example = ex.evidence if ex and ex.mark != "not_yet" and ex.evidence != e.evidence else ""
+            return {"concept": prev.name, "quote": e.evidence, "example": example, "student": "sam"}
     return None
 
 
+def open_mixup(db: Session, user_id: int, concept: Concept) -> dict | None:
+    """An open misconception on this concept or one it builds on, for a
+    student to read back from their notes."""
+    req_ids = [p.requires_id for p in db.exec(select(Prereq).where(Prereq.concept_id == concept.id)).all()]
+    rows = db.exec(
+        select(Misconception).where(
+            Misconception.user_id == user_id,
+            Misconception.concept_id.in_([concept.id] + req_ids),
+            Misconception.status == "open",
+        )
+    ).all()
+    if not rows:
+        return None
+    m = sorted(rows, key=lambda m: (m.concept_id != concept.id, m.id))[0]
+    src = db.get(Concept, m.concept_id)
+    return {"key": m.key, "label": m.label, "concept_id": m.concept_id, "concept": src.name if src else "", "same": m.concept_id == concept.id}
+
+
 def classroom_payload(db: Session, user: User, course_id: int) -> dict:
-    from planner import due_rechecks
+    from planner import _aware, due_rechecks
+    from models import utcnow
 
     cmap = concept_map(db, user.id, course_id)
     ids = [c["id"] for c in cmap]
     names = {c["id"]: c["name"] for c in cmap}
     evals = _latest_evals(db, user.id, ids)
-    fuzzy_ids = {r.concept_id for r in due_rechecks(db, user.id, course_id)}
+    now = utcnow()
+    overdue = {r.concept_id: (now - _aware(r.due_at)).days for r in due_rechecks(db, user.id, course_id)}
+    fuzzy_ids = set(overdue)
+    forgotten = {cid for cid, days in overdue.items() if days >= FORGET_AFTER_DAYS}
+
+    def memory_state(cid, mark):
+        if cid in forgotten:
+            return "forgetting"
+        if cid in fuzzy_ids:
+            return "fuzzy"
+        return "solid" if mark == "shown" else "shaky"
 
     students, xp = [], 0
     for s in roster(db, user.id):
         d = s["dimension"]
         shown = [c for c in cmap if c["dims"][d] == "shown"]
         partial = [c for c in cmap if c["dims"][d] == "partial"]
-        xp += 10 * len(shown) + 4 * len(partial)
+        # Concepts the class is forgetting don't count until you review them.
+        mine = 10 * sum(c["id"] not in forgotten for c in shown) + 4 * sum(c["id"] not in forgotten for c in partial)
+        xp += mine
         memories = []
         for c in shown + partial:
             e = evals.get((c["id"], d))
@@ -95,27 +152,40 @@ def classroom_payload(db: Session, user: User, course_id: int) -> dict:
                         "concept_id": c["id"],
                         "concept": c["name"],
                         "quote": e.evidence,
-                        "state": "fuzzy" if c["id"] in fuzzy_ids else "solid" if c["dims"][d] == "shown" else "shaky",
+                        "state": memory_state(c["id"], c["dims"][d]),
                     }
                 )
-        students.append({**s, "knows": len(shown), "shaky": len(partial), "memories": memories})
+        students.append(
+            {
+                **s,
+                "knows": len(shown),
+                "shaky": len(partial),
+                "memories": memories,
+                "xp": mine,
+                "max_xp": 10 * len(cmap),
+                **{k: v for k, v in grade_for(mine, 10 * len(cmap)).items() if k != "title"},
+            }
+        )
 
     confusions = db.exec(
         select(Misconception).where(
             Misconception.user_id == user.id, Misconception.course_id == course_id, Misconception.status == "open"
         )
     ).all()
-    max_xp = 10 * len(ROSTER) * len(cmap)  # every student shows every concept
-    level = 1 + xp // 50
+    # The class grade is the class average: total xp over what all four could earn,
+    # which is the mean of the students' own scores.
+    max_xp = 10 * len(ROSTER) * len(cmap)
     return {
         "students": students,
         "xp": xp,
         "max_xp": max_xp,
-        "level": level,
-        "title": CLASS_TITLES[min(level - 1, len(CLASS_TITLES) - 1)],
-        "next_level_xp": level * 50,
+        **grade_for(xp, max_xp),
         "total": len(cmap),
-        "fuzzy": [{"concept_id": cid, "concept": names[cid]} for cid in ids if cid in fuzzy_ids],
+        "fuzzy": [
+            {"concept_id": cid, "concept": names[cid], "forgetting": cid in forgotten, "days_overdue": overdue[cid]}
+            for cid in ids
+            if cid in fuzzy_ids
+        ],
         "confusions": [{"label": m.label, "concept_id": m.concept_id, "concept": names.get(m.concept_id, "")} for m in confusions],
     }
 

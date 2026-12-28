@@ -7,7 +7,7 @@ evidence and a confidence level.
 import re
 
 from packs import STOCK_CONTEXTS
-from textutil import best_sentence, clip, norm, sentences
+from textutil import COPIED, best_sentence, clip, copied_ratio, norm, sentences
 
 RUBRIC_VERSION = "mock-1.0"
 
@@ -100,6 +100,7 @@ def evaluate(ctx, messages):
         "R": reasoning(ctx, messages),
         "T": transfer(ctx, messages),
     }
+    _cap_copied(ctx, messages, dims)
     found = []
     for m in messages:
         if m["role"] != "student":
@@ -110,6 +111,28 @@ def evaluate(ctx, messages):
             if any(re.search(p, m["text"], re.I) for p in mc["patterns"]):
                 found.append({"key": mc["key"], "label": mc["label"], "evidence": clip(m["text"], 200)})
     return {"dims": dims, "misconceptions": found, "rubric_version": RUBRIC_VERSION}
+
+
+# Which answers each dimension is scored from.
+_SCORED_FROM = {"C": ("define", "distinguish"), "A": ("apply",), "R": ("whatif",), "T": ("apply", "transfer")}
+
+
+def _cap_copied(ctx, messages, dims):
+    """Reading your notes back word for word isn't explaining them: a mark
+    built on copied text is capped at partial."""
+    sources = [t for _, _, t in ctx.get("pages", [])]
+    if not sources:
+        return
+    for d, targets in _SCORED_FROM.items():
+        texts = _answers(messages, *targets)
+        own = [t for t in texts if copied_ratio(t, sources) < COPIED]
+        if texts and not own and dims[d]["mark"] == "shown":
+            dims[d] = _dim(
+                "partial",
+                "high",
+                "Most of this matches your notes word for word. Put it in your own words for full credit.",
+                dims[d]["evidence"],
+            )
 
 
 # ---------------------------------------------------------------- second check (F11)

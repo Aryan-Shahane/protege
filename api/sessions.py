@@ -8,7 +8,7 @@ from sqlmodel import Session, select
 from ai import get_ai
 from auth import current_user
 from concepts import owned_concept
-from context import concept_context
+from context import concept_context, for_session
 from db import get_session
 from mastery import concept_map
 from models import Concept, Message, TeachSession, User, utcnow
@@ -64,10 +64,14 @@ def _speaker(m: Message) -> str | None:
     return student_for(m.target) if m.target else "class"
 
 
+def session_ctx(db: Session, s: TeachSession, state: dict) -> dict:
+    return for_session(concept_context(db, db.get(Concept, s.concept_id), s.kind), state)
+
+
 def session_payload(db: Session, s: TeachSession) -> dict:
     concept = db.get(Concept, s.concept_id)
-    ctx = concept_context(db, concept, s.kind)
     state = json.loads(s.state_json or "{}")
+    ctx = session_ctx(db, s, state)
     progress = _progress(ctx, state)
     return {
         "id": s.id,
@@ -139,9 +143,11 @@ def start_session(
 
     check_new_session(db, user, body.kind)
     ctx = concept_context(db, concept, body.kind)
-    from classroom import recall
+    from classroom import open_mixup, recall
 
     ctx["recall"] = recall(db, user.id, concept)
+    ctx["settle"] = open_mixup(db, user.id, concept)
+    ctx = for_session(ctx, {"settle": ctx["settle"]})
     opening = get_ai().sam_open(ctx)
     s = TeachSession(
         user_id=user.id, course_id=concept.course_id, concept_id=concept.id, kind=body.kind, state_json=json.dumps(opening["state"])
@@ -179,7 +185,7 @@ def send_message(session_id: int, body: Answer, user: User = Depends(current_use
     if s.status != "active":
         raise HTTPException(409, "This session has ended.")
     state = json.loads(s.state_json or "{}")
-    ctx = concept_context(db, db.get(Concept, s.concept_id), s.kind)
+    ctx = session_ctx(db, s, state)
     i = state.get("i")
     current = "" if state.get("done") or i is None else ctx["questions"][i][0]
     db.add(Message(session_id=s.id, role="student", text=body.text.strip(), target=current))
@@ -202,11 +208,12 @@ def call_on(session_id: int, body: CallOn, user: User = Depends(current_user), d
     if s.status != "active":
         raise HTTPException(409, "This session has ended.")
     state = json.loads(s.state_json or "{}")
-    ctx = concept_context(db, db.get(Concept, s.concept_id), s.kind)
+    ctx = session_ctx(db, s, state)
     hand = next((h for h in _hands(ctx, state) if h["student"] == body.student), None)
     if not hand:
         raise HTTPException(409, "That student doesn't have a hand up.")
     idx = next(n for n, q in enumerate(ctx["questions"]) if q[0] == hand["question"])
+    ctx["answers"] = {m.target: m.text for m in _messages(db, s.id) if m.role == "student" and m.target}
     reply = get_ai().sam_call(ctx, state, idx)
     db.add(Message(session_id=s.id, role="sam", text=reply["text"], target=reply["target"]))
     s.state_json = json.dumps(reply["state"])
@@ -220,8 +227,8 @@ def ask_hint(session_id: int, user: User = Depends(current_user), db: Session = 
     s = owned_session(session_id, user, db)
     if s.status != "active":
         raise HTTPException(409, "This session has ended.")
-    ctx = concept_context(db, db.get(Concept, s.concept_id), s.kind)
-    h = get_ai().hint(ctx, json.loads(s.state_json or "{}"))
+    state = json.loads(s.state_json or "{}")
+    h = get_ai().hint(session_ctx(db, s, state), state)
     db.add(Message(session_id=s.id, role="hint", text=h["text"], target=h["target"]))
     db.commit()
     return session_payload(db, s)
