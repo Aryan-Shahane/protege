@@ -60,3 +60,25 @@ export function Loading() {
     </div>
   );
 }
+
+const DIM_ORDER = ["C", "A", "R", "T"];
+
+// The four dimension marks, C A R T, as small squares.
+export function Dims({ marks, size }) {
+  return (
+    <span className="dims" aria-label={DIM_ORDER.map((d) => `${d}: ${(marks?.[d] || "not_yet").replace("_", " ")}`).join(", ")}>
+      {DIM_ORDER.map((d) => (
+        <span key={d} className={`dim ${marks?.[d] || "not_yet"} ${size === "lg" ? "lg" : ""}`}>{d}</span>
+      ))}
+    </span>
+  );
+}
+
+// Whole days from today until an ISO date (yyyy-mm-dd), or null.
+export function daysUntil(iso) {
+  if (!iso) return null;
+  const [y, m, d] = iso.split("-").map(Number);
+  const today = new Date();
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((new Date(y, m - 1, d) - start) / 86400000);
+}

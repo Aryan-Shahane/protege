@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { api } from "./api.js";
 import AuthPage from "./AuthPage.jsx";
+import MapPage from "./MapPage.jsx";
 import NewCourse from "./NewCourse.jsx";
+import ReviewMap from "./ReviewMap.jsx";
 import Settings from "./Settings.jsx";
 import Shell from "./Shell.jsx";
 import { SessionProvider, useSession } from "./session.jsx";
+import Upload from "./Upload.jsx";
 import { HeadBar, Loading } from "./ui.jsx";
 
 // Sends a signed-in student to their most recent course, or to course setup.
@@ -53,8 +56,10 @@ export default function App() {
         <Route path="/courses/new" element={<RequireUser><NewCourse /></RequireUser>} />
         <Route path="/c/:courseId" element={<RequireUser><Shell /></RequireUser>}>
           <Route index element={<Navigate to="map" replace />} />
-          <Route path="map" element={<ComingSoon title="Your understanding map" />} />
-          <Route path="upload" element={<ComingSoon title="Upload materials" />} />
+          <Route path="map" element={<MapPage />} />
+          <Route path="upload" element={<Upload />} />
+          <Route path="review" element={<ReviewMap />} />
+          <Route path="concept/:conceptId" element={<ComingSoon title="Concept" />} />
           <Route path="teach" element={<ComingSoon title="Teach Sam" />} />
           <Route path="feedback" element={<ComingSoon title="Feedback" />} />
           <Route path="exam" element={<ComingSoon title="Exam plan" />} />
