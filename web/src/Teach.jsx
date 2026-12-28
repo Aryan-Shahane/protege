@@ -122,11 +122,11 @@ export default function Teach() {
     return (
       <main className="page" style={{ maxWidth: 880 }}>
         <HeadBar title="Teach Sam" />
-        limited ? (
+        {limited ? (
           <LimitNotice message={error} />
         ) : (
           <div className="empty">{error || "Couldn't open this session."} <Link to={`/c/${course.id}/map`}>Back to the map</Link></div>
-        )
+        )}
       </main>
     );
   }
