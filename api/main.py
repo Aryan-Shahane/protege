@@ -9,6 +9,7 @@ import auth
 import concepts
 import courses
 import feedback
+import planner
 import materials
 import sessions
 from db import init_db
@@ -36,6 +37,7 @@ app.include_router(materials.router)
 app.include_router(concepts.router)
 app.include_router(sessions.router)
 app.include_router(feedback.router)
+app.include_router(planner.router)
 
 
 @app.get("/api/health")

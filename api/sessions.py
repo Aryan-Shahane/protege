@@ -39,7 +39,7 @@ def _progress(ctx: dict, state: dict) -> list[dict]:
 
 def session_payload(db: Session, s: TeachSession) -> dict:
     concept = db.get(Concept, s.concept_id)
-    ctx = concept_context(db, concept)
+    ctx = concept_context(db, concept, s.kind)
     state = json.loads(s.state_json or "{}")
     progress = _progress(ctx, state)
     return {
@@ -104,7 +104,7 @@ def start_session(
     if open_s:
         return session_payload(db, open_s)
 
-    ctx = concept_context(db, concept)
+    ctx = concept_context(db, concept, body.kind)
     opening = get_ai().sam_open(ctx)
     s = TeachSession(
         user_id=user.id, course_id=concept.course_id, concept_id=concept.id, kind=body.kind, state_json=json.dumps(opening["state"])
@@ -142,7 +142,7 @@ def send_message(session_id: int, body: Answer, user: User = Depends(current_use
     if s.status != "active":
         raise HTTPException(409, "This session has ended.")
     state = json.loads(s.state_json or "{}")
-    ctx = concept_context(db, db.get(Concept, s.concept_id))
+    ctx = concept_context(db, db.get(Concept, s.concept_id), s.kind)
     current = ctx["questions"][min(state.get("i", 0), len(ctx["questions"]) - 1)][0]
     db.add(Message(session_id=s.id, role="student", text=body.text.strip(), target="" if state.get("done") else current))
     reply = get_ai().sam_reply(ctx, state, body.text)
@@ -158,7 +158,7 @@ def ask_hint(session_id: int, user: User = Depends(current_user), db: Session = 
     s = owned_session(session_id, user, db)
     if s.status != "active":
         raise HTTPException(409, "This session has ended.")
-    ctx = concept_context(db, db.get(Concept, s.concept_id))
+    ctx = concept_context(db, db.get(Concept, s.concept_id), s.kind)
     h = get_ai().hint(ctx, json.loads(s.state_json or "{}"))
     db.add(Message(session_id=s.id, role="hint", text=h["text"], target=h["target"]))
     db.commit()

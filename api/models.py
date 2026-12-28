@@ -132,3 +132,17 @@ class Misconception(SQLModel, table=True):
     first_session_id: int = Field(foreign_key="teachsession.id")
     fixed_session_id: Optional[int] = None
     updated_at: datetime = Field(default_factory=utcnow)
+
+
+# F9 · Retention rechecks, scheduled a week after a concept is shown
+
+class Recheck(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    course_id: int = Field(foreign_key="course.id", index=True)
+    concept_id: int = Field(foreign_key="concept.id", index=True)
+    due_at: datetime
+    done_at: Optional[datetime] = None
+    session_id: Optional[int] = None
+    passed: Optional[bool] = None
+    created_at: datetime = Field(default_factory=utcnow)

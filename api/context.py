@@ -20,7 +20,10 @@ def _generic_questions(name: str):
     ]
 
 
-def concept_context(session: Session, concept: Concept) -> dict:
+RECHECK_QUESTIONS = ("define", "apply")
+
+
+def concept_context(session: Session, concept: Concept, kind: str = "teach") -> dict:
     pc = pack_concept(concept.pack_key, concept.key) if concept.pack_key else None
     keywords = [k for k in concept.keywords.split(",") if k]
     source_name = ""
@@ -34,7 +37,7 @@ def concept_context(session: Session, concept: Concept) -> dict:
         "summary": concept.summary,
         "from_pack": bool(pc),
         "aliases": pc["aliases"] if pc else [concept.name.lower()],
-        "questions": pc["questions"] if pc else _generic_questions(concept.name),
+        "questions": _for_kind(pc["questions"] if pc else _generic_questions(concept.name), kind),
         "misconceptions": pc["misconceptions"] if pc else [],
         "comprehension": pc["comprehension"] if pc else [[k] for k in keywords[:4]] or [[concept.name.lower()]],
         "application": pc["application"] if pc else keywords,
@@ -48,3 +51,9 @@ def concept_context(session: Session, concept: Concept) -> dict:
         "pages": course_pages(session, concept.course_id),
     }
     return ctx
+
+
+def _for_kind(questions, kind):
+    if kind != "recheck":
+        return questions
+    return [q for q in questions if q[0] in RECHECK_QUESTIONS]

@@ -23,6 +23,8 @@ def dimension_marks(session: Session, user_id: int, concept_ids: list[int]) -> d
         .order_by(Evaluation.created_at, Evaluation.id)
     ).all()
     for e in rows:  # later rows overwrite earlier ones
+        if not e.evidence and e.mark == "not_yet":
+            continue  # not reached in that session, so it says nothing new
         marks[e.concept_id][e.dimension] = e.mark
     return marks
 

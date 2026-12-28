@@ -20,7 +20,7 @@ def run_evaluation(db: Session, s: TeachSession) -> None:
     if db.exec(select(Evaluation).where(Evaluation.session_id == s.id)).first():
         return
     concept = db.get(Concept, s.concept_id)
-    ctx = concept_context(db, concept)
+    ctx = concept_context(db, concept, s.kind)
     msgs = db.exec(select(Message).where(Message.session_id == s.id).order_by(Message.id)).all()
     result = get_ai().evaluate(ctx, [{"role": m.role, "text": m.text, "target": m.target} for m in msgs])
 
@@ -68,8 +68,21 @@ def run_evaluation(db: Session, s: TeachSession) -> None:
             db.add(m)
     db.commit()
 
+    from planner import after_evaluation
 
-def feedback_payload(db: Session, s: TeachSession) -> dict:
+    after_evaluation(db, s, {d: result["dims"][d]["mark"] for d in DIMENSIONS})
+
+
+def _next(db: Session, s: TeachSession, user: User | None):
+    if not user:
+        return None
+    from models import Course
+    from planner import next_step
+
+    return next_step(db, user, db.get(Course, s.course_id), s)
+
+
+def feedback_payload(db: Session, s: TeachSession, user: User | None = None) -> dict:
     concept = db.get(Concept, s.concept_id)
     evals = db.exec(
         select(Evaluation).where(Evaluation.session_id == s.id, Evaluation.superseded == False)  # noqa: E712
@@ -111,6 +124,7 @@ def feedback_payload(db: Session, s: TeachSession) -> dict:
             for m in sorted(miscs, key=lambda m: (m.status != "fixed", m.id))
         ],
         "rubric_version": evals[0].rubric_version if evals else "",
+        "next": _next(db, s, user),
     }
 
 
@@ -122,7 +136,7 @@ def session_feedback(session_id: int, user: User = Depends(current_user), db: Se
     if s.status != "ended":
         raise HTTPException(409, "End the session to see feedback.")
     run_evaluation(db, s)
-    return feedback_payload(db, s)
+    return feedback_payload(db, s, user)
 
 
 @router.get("/courses/{course_id}/feedback/latest")
