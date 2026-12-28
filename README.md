@@ -32,9 +32,12 @@ You can rename them. The avatars are original art made of simple shapes.
 5. **You call on someone**, in any order, or hit **Pick for me**. The order matters: students build on what you've already told the class. Call on Rafa after Juno and he reuses your example: *"Okay, take your example: … What changes if…"*
 6. **Mix-ups come back.** If the class picked up a misconception from you earlier, Juno reads it back from their notes (*"I wrote this down: … That's right, isn't it?"*). Correct it with the right idea and it's marked fixed. Just saying "no" gets *"so what should it say instead?"*; agreeing keeps it in their notes.
 7. **Classmates disagree.** Wren believes a common mix-up and Rafa doesn't: *"Wren thinks “Failing to reject proves the null.” I say that's wrong. Who's right, and why?"* Settle it with a reason. Side with the wrong one and the class learns the mix-up from you.
-8. **Class dismissed** once everyone has asked. Feedback shows which student understood each dimension ("Rafa got it", "Juno half gets it").
+8. **The mix-up board.** A small board next to the lesson lists this concept's common mix-ups to watch for. When a student says one out loud (asking about your answer, reading it from their notes, or taking a side in a debate), it's pinned to the board with who said it. Explain what's right and it's crossed out as *Cleared up*; go along with it and it's marked *They believe it*.
+9. **Class dismissed** once everyone has asked. Feedback shows which student understood each dimension ("Rafa got it", "Juno half gets it").
 
 ![Rafa and Wren disagree, and you settle it](docs/screens/classroom-debate.png)
+
+![The mix-up board: Sam asked about a mix-up in your answer, and you cleared it up](docs/screens/classroom-mixup-board.png)
 
 ![Juno builds on your definition, after you corrected a mix-up from their notes](docs/screens/classroom-builds-on.png)
 
@@ -65,6 +68,7 @@ The map's **Your class** card shows each student's face and grade, plus the clas
 - `POST /api/sessions/{id}/call` calls on a student with a raised hand. The student builds on your earlier answers.
 - A "settle" question: when an open misconception exists on this concept or one it builds on, Juno reads it back for you to correct. A correction only counts if it explains the right idea, not just "no".
 - A "debate" question: two students argue over one of the concept's known mix-ups. Siding with the wrong one opens it as a class mix-up. Reviews skip it.
+- The mix-up board: each session keeps the mix-ups students said out loud (`board` in the session payload, with who said it and whether it's open, cleared or kept) and the concept's other common mix-ups (`watch`).
 - Copy check: a student asks you to rephrase when an answer matches your notes word for word, and the evaluator scores only the words you wrote yourself.
 - Session responses now include `current` (who has the floor), `hands` (who's waiting), and a `speaker` on every message.
 - New table `ClassStudent` stores the names you give the students.
