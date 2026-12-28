@@ -319,9 +319,56 @@ export default function Teach() {
               ))}
             </ul>
           </div>
+          <MixupBoard board={s.board || []} watch={s.watch || []} byKey={byKey} />
           <p className="faint small" style={{ margin: 0 }}>Your students never grade you. A separate evaluator scores the class at the end.</p>
         </aside>
       </div>
     </main>
+  );
+}
+
+
+const BOARD_STATUS = {
+  open: ["Not settled", "warn"],
+  cleared: ["Cleared up", "ok"],
+  kept: ["They believe it", "bad"],
+};
+const BOARD_SOURCE = { answer: "asked about your answer", notes: "read it from the notes", debate: "believes it" };
+
+// Common mix-ups for this concept. When a student says one out loud, it's
+// pinned to the top with who said it, until you clear it up.
+function MixupBoard({ board, watch, byKey }) {
+  if (!board.length && !watch.length) return null;
+  return (
+    <section className="mixup-board" aria-label="Mix-up board" aria-live="polite">
+      <div className="spread">
+        <span className="mono">Mix-up board</span>
+        {board.length > 0 && <span className="mono">{board.filter((e) => e.status === "cleared").length}/{board.length} cleared</span>}
+      </div>
+      {board.map((e) => {
+        const st = byKey[e.student];
+        const [label, tone] = BOARD_STATUS[e.status] || BOARD_STATUS.open;
+        return (
+          <div key={e.key} className={`mixup-pin ${e.status}`}>
+            <KidChip student={st} size={40} mood={e.status === "cleared" ? "happy" : "confused"} />
+            <div style={{ minWidth: 0 }}>
+              <p className={`mixup-claim ${e.status === "cleared" ? "struck" : ""}`}>“{e.label}”</p>
+              <div className="mixup-meta">
+                <span className="faint small">{st?.name || "A student"} {BOARD_SOURCE[e.source] || "said it"}</span>
+                <span className={`chip ${tone}`}>{label}</span>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+      {watch.length > 0 && (
+        <>
+          <p className="faint small mixup-watch-head">{board.length ? "Also watch for" : "Common mix-ups to watch for. If a student says one, it goes up here."}</p>
+          {watch.map((w) => (
+            <p key={w.key} className="mixup-watch">“{w.label}”</p>
+          ))}
+        </>
+      )}
+    </section>
   );
 }

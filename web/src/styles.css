@@ -362,3 +362,17 @@ textarea.input { resize: vertical; font-family: inherit; line-height: 1.5; }
   .cal-day { padding: 4px; font-size: 12px; }
   .progress-big { font-size: 48px; }
 }
+
+/* Mix-up board on the teach screen */
+.mixup-board { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.mixup-pin { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--warn-line); border-radius: 12px; animation: pin-in 0.35s cubic-bezier(.2,1.4,.4,1); }
+.mixup-pin.cleared { border-color: var(--line); }
+.mixup-pin.kept { border-color: var(--warn); }
+.mixup-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.mixup-pin { align-items: flex-start; }
+.mixup-claim { margin: 0 0 2px; font-size: 14px; color: var(--text); }
+.mixup-claim.struck { text-decoration: line-through; text-decoration-color: var(--muted); color: var(--muted); }
+.mixup-watch-head { margin: 4px 0 0; }
+.mixup-watch { margin: 0; font-size: 13px; color: var(--muted); padding-left: 10px; border-left: 2px dashed var(--line-strong); }
+@keyframes pin-in { from { transform: translateY(-6px) rotate(-1deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mixup-pin { animation: none; } }
