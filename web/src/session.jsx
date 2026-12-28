@@ -12,13 +12,26 @@ export function SessionProvider({ children }) {
       setUser(null);
       return;
     }
-    api("/auth/me")
-      .then(setUser)
-      .catch((err) => {
-        // Only a rejected token signs you out. A server that's briefly down shouldn't.
-        if (err.status === 401) setToken(null);
-        setUser(null);
-      });
+    let cancelled = false;
+    let timer;
+    const check = () =>
+      api("/auth/me")
+        .then((u) => !cancelled && setUser(u))
+        .catch((err) => {
+          if (cancelled) return;
+          if (err.status === 401) {
+            setToken(null);
+            setUser(null);
+          } else {
+            // Server briefly unreachable: keep the sign-in and try again.
+            timer = setTimeout(check, 2000);
+          }
+        });
+    check();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, []);
 
   const signIn = useCallback(({ token, user }) => {

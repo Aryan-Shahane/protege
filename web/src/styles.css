@@ -199,3 +199,9 @@ a.concept-card:hover { border-color: var(--line-strong); }
 .ask-progress li.done span { color: var(--ink); }
 .ask-progress li.current { color: var(--text); font-weight: 500; }
 .ask-progress li.current span { color: var(--ink); }
+
+/* F6 · Feedback */
+.fb-row { display: grid; grid-template-columns: 40px minmax(180px, 0.8fr) 1.4fr; gap: 20px; padding: 26px 0; border-top: 1px solid var(--line); }
+.fb-row:last-child { border-bottom: 1px solid var(--line); }
+.struck { text-decoration: line-through; color: var(--faint); }
+@media (max-width: 960px) { .fb-row { grid-template-columns: 32px 1fr; } .fb-row > div:last-child { grid-column: 2; } }
