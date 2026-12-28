@@ -29,7 +29,9 @@ function PickConcept({ course }) {
   const open = map.concepts.filter((c) => c.status !== "locked");
   return (
     <main className="page" style={{ maxWidth: 880 }}>
-      <HeadBar title={<>Teach the <span className="acc">class</span></>} meta="Pick today's lesson" />
+      <HeadBar title={<>Teach the <span className="acc">class</span></>} meta="Pick today's lesson">
+        <Link className="btn btn-ghost swap-btn" to={`/c/${course.id}/lecture`}>⇄ Swap seats</Link>
+      </HeadBar>
       {open.length === 0 ? (
         <div className="empty">
           No concepts yet. <Link to={`/c/${course.id}/upload`}>Upload materials</Link> to build your map.
@@ -175,6 +177,7 @@ export default function Teach() {
   return (
     <main className="page" style={{ maxWidth: 1180 }}>
       <HeadBar title={<>Teaching <span className="acc">{s.concept.name}</span></>} meta={`${s.kind === "recheck" ? "Review · " : ""}${elapsed}`}>
+        <Link className="btn btn-ghost swap-btn" to={`/c/${course.id}/lecture?concept=${s.concept.id}`} title="The professor teaches this concept and you sit in the class">⇄ Swap seats</Link>
         {active ? (
           <button className="btn btn-ghost" onClick={end} disabled={busy}>End class & see feedback</button>
         ) : (
@@ -319,9 +322,56 @@ export default function Teach() {
               ))}
             </ul>
           </div>
+          <MixupBoard board={s.board || []} watch={s.watch || []} byKey={byKey} />
           <p className="faint small" style={{ margin: 0 }}>Your students never grade you. A separate evaluator scores the class at the end.</p>
         </aside>
       </div>
     </main>
+  );
+}
+
+
+const BOARD_STATUS = {
+  open: ["Not settled", "warn"],
+  cleared: ["Cleared up", "ok"],
+  kept: ["They believe it", "bad"],
+};
+const BOARD_SOURCE = { answer: "asked about your answer", notes: "read it from the notes", debate: "believes it" };
+
+// Common mix-ups for this concept. When a student says one out loud, it's
+// pinned to the top with who said it, until you clear it up.
+function MixupBoard({ board, watch, byKey }) {
+  if (!board.length && !watch.length) return null;
+  return (
+    <section className="mixup-board" aria-label="Mix-up board" aria-live="polite">
+      <div className="spread">
+        <span className="mono">Mix-up board</span>
+        {board.length > 0 && <span className="mono">{board.filter((e) => e.status === "cleared").length}/{board.length} cleared</span>}
+      </div>
+      {board.map((e) => {
+        const st = byKey[e.student];
+        const [label, tone] = BOARD_STATUS[e.status] || BOARD_STATUS.open;
+        return (
+          <div key={e.key} className={`mixup-pin ${e.status}`}>
+            <KidChip student={st} size={40} mood={e.status === "cleared" ? "happy" : "confused"} />
+            <div style={{ minWidth: 0 }}>
+              <p className={`mixup-claim ${e.status === "cleared" ? "struck" : ""}`}>“{e.label}”</p>
+              <div className="mixup-meta">
+                <span className="faint small">{st?.name || "A student"} {BOARD_SOURCE[e.source] || "said it"}</span>
+                <span className={`chip ${tone}`}>{label}</span>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+      {watch.length > 0 && (
+        <>
+          <p className="faint small mixup-watch-head">{board.length ? "Also watch for" : "Common mix-ups to watch for. If a student says one, it goes up here."}</p>
+          {watch.map((w) => (
+            <p key={w.key} className="mixup-watch">“{w.label}”</p>
+          ))}
+        </>
+      )}
+    </section>
   );
 }

@@ -5,6 +5,8 @@ import AuthPage from "./AuthPage.jsx";
 import ConceptPage from "./ConceptPage.jsx";
 import Feedback, { LatestFeedback } from "./Feedback.jsx";
 import ExamPlan from "./ExamPlan.jsx";
+import Lecture from "./Lecture.jsx";
+import Quiz from "./Quiz.jsx";
 import Plans from "./Plans.jsx";
 import Classroom from "./Classroom.jsx";
 import MapPage from "./MapPage.jsx";
@@ -72,6 +74,8 @@ export default function App() {
           <Route path="feedback" element={<LatestFeedback />} />
           <Route path="feedback/:sessionId" element={<Feedback />} />
           <Route path="exam" element={<ExamPlan />} />
+          <Route path="lecture" element={<Lecture />} />
+          <Route path="quiz/:quizId" element={<Quiz />} />
           <Route path="settings" element={<Settings />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

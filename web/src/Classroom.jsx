@@ -90,6 +90,7 @@ export default function Classroom() {
     <main className="page">
       <HeadBar title={<>Your <span className="acc">class</span></>} meta={`Class average ${room.grade} · ${room.title}`}>
         <span className="mono"><b className="stat">{pct}%</b> of the course understood</span>
+        <Link className="btn btn-ghost swap-btn" to={`/c/${course.id}/lecture`}>⇄ Swap seats</Link>
       </HeadBar>
 
       <div className="grid-main">
