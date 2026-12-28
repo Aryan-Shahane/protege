@@ -146,8 +146,11 @@ export default function Teach() {
   const askCount = currentQ ? s.messages.filter((m) => m.role === "sam" && m.target === currentQ.key).length : 0;
   const lastAck = waiting && last && last.speaker !== "class" ? last.speaker : null;
 
+  const debating = currentQ?.key === "debate" && s.debate;
+
   function moodOf(key) {
     if (s.sam_done) return "happy";
+    if (debating && key === s.debate.claimer) return "confused";
     if (s.current === key) return askCount > 1 ? "confused" : "asking";
     if (lastAck === key) return "happy";
     const mine = s.progress.filter((p) => p.student === key);
@@ -157,6 +160,7 @@ export default function Teach() {
 
   function stateLabel(key) {
     if (s.sam_done) return "Got it";
+    if (debating && key === s.debate.claimer) return "Disagrees";
     if (s.current === key) return askCount > 1 ? "Still confused" : "Asking";
     if (hands.has(key)) return "Call on me";
     const mine = s.progress.filter((p) => p.student === key);

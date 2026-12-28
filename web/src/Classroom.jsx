@@ -204,7 +204,7 @@ export default function Classroom() {
           <div className="card">
             <p className="mono" style={{ marginTop: 0 }}>How your class works</p>
             <p className="small muted" style={{ margin: 0 }}>
-              You teach from the front. Each student asks one kind of question, raises a hand when it's their turn, and builds on what you've already told the class. They remember your words, read back mix-ups for you to correct, and notice when you just read the notes aloud. Scores come from a separate evaluator, never from the class.
+              You teach from the front. Each student asks one kind of question, raises a hand when it's their turn, and builds on what you've already told the class. They remember your words, read back mix-ups for you to correct, argue with each other for you to settle, and notice when you just read the notes aloud. Scores come from a separate evaluator, never from the class.
             </p>
           </div>
         </aside>
