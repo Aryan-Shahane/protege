@@ -6,6 +6,7 @@ import { COLORS, Kid, KidChip, useRoster } from "./Classmate.jsx";
 import { LimitNotice } from "./Plans.jsx";
 import { useCourse } from "./Shell.jsx";
 import { HeadBar, Loading } from "./ui.jsx";
+import { useDictation } from "./useDictation.js";
 
 function useElapsed(startIso) {
   const [now, setNow] = useState(Date.now());
@@ -64,6 +65,7 @@ export default function Teach() {
   const bottomRef = useRef(null);
   const elapsed = useElapsed(s?.started_at);
   const { roster, byKey } = useRoster();
+  const mic = useDictation(setDraft);
 
   useEffect(() => {
     setS(null);
@@ -105,6 +107,7 @@ export default function Teach() {
     e?.preventDefault();
     const text = draft.trim();
     if (!text || busy) return;
+    mic.stop();
     setDraft("");
     act(() => api(`/sessions/${s.id}/messages`, { method: "POST", body: { text } }));
   }
@@ -200,7 +203,7 @@ export default function Teach() {
                     {inner}
                   </button>
                 ) : (
-                  <div key={st.key} className={`desk ${speaking ? "speaking" : ""}`}>{inner}</div>
+                  <div key={st.key} className={`desk ${speaking ? "speaking" : ""}`} role="group" aria-label={`${st.name}: ${stateLabel(st.key)}`}>{inner}</div>
                 );
               })}
             </div>
@@ -246,16 +249,36 @@ export default function Teach() {
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey) send(e);
                     }}
-                    placeholder={s.current ? `Answer ${byKey[s.current]?.name || "the class"} in your own words…` : "Explain it in your own words…"}
+                    placeholder={
+                      mic.listening
+                        ? "Listening… explain it out loud, like you're at the board."
+                        : s.current
+                          ? `Answer ${byKey[s.current]?.name || "the class"} in your own words…`
+                          : "Explain it in your own words…"
+                    }
                     rows={3}
                   />
                   <div className="spread">
                     <button type="button" className="btn-link" disabled={busy} onClick={() => act(() => api(`/sessions/${s.id}/hint`, { method: "POST" }))}>
                       Need a hint?
                     </button>
-                    <button className="btn btn-primary" disabled={busy || !draft.trim()}>Send <span aria-hidden="true">→</span></button>
+                    <div className="row" style={{ gap: 8 }}>
+                      {mic.supported && (
+                        <button
+                          type="button"
+                          className={`btn btn-ghost mic ${mic.listening ? "on" : ""}`}
+                          aria-pressed={mic.listening}
+                          onClick={() => (mic.listening ? mic.stop() : mic.start(draft))}
+                          title={mic.listening ? "Stop listening" : "Teach out loud: your browser types what you say"}
+                        >
+                          <span className="mic-dot" aria-hidden="true" />
+                          {mic.listening ? "Stop" : "Speak"}
+                        </button>
+                      )}
+                      <button className="btn btn-primary" disabled={busy || !draft.trim()}>Send <span aria-hidden="true">→</span></button>
+                    </div>
                   </div>
-                  {error && <p className="error" role="alert">{error}</p>}
+                  {(error || mic.error) && <p className="error" role="alert">{error || mic.error}</p>}
                 </form>
               )
             ) : (
