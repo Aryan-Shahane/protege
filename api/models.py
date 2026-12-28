@@ -76,3 +76,26 @@ class Prereq(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     concept_id: int = Field(foreign_key="concept.id", index=True)
     requires_id: int = Field(foreign_key="concept.id")
+
+
+# F5 · Teaching sessions with Sam
+
+class TeachSession(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    course_id: int = Field(foreign_key="course.id", index=True)
+    concept_id: int = Field(foreign_key="concept.id", index=True)
+    kind: str = "teach"  # teach | recheck | retry
+    status: str = "active"  # active | ended
+    state_json: str = "{}"  # Sam's progress through the questions
+    started_at: datetime = Field(default_factory=utcnow)
+    ended_at: Optional[datetime] = None
+
+
+class Message(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    session_id: int = Field(foreign_key="teachsession.id", index=True)
+    role: str  # sam | student | hint
+    text: str
+    target: str = ""  # which question this message belongs to
+    created_at: datetime = Field(default_factory=utcnow)

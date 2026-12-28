@@ -135,3 +135,89 @@ def _text_after(full, heading, limit=1200):
     if idx < 0:
         return ""
     return full[idx + len(heading): idx + len(heading) + limit]
+
+
+# ------------------------------------------------------------- explanations
+
+def explain(ctx):
+    """F4 · A short explanation grounded in the student's own materials."""
+    text = ctx["summary"] or f"{ctx['name']} is one of the concepts in your materials."
+    quote = ctx["source"]["quote"]
+    if not quote:
+        for _, _, page_text in ctx["pages"]:
+            quote = best_sentence(page_text, ctx["aliases"], min_words=6)
+            if quote:
+                break
+    return {"text": text, "quote": clip(quote, 260) if quote else "", "source": ctx["source"]}
+
+
+# ---------------------------------------------------------------------- Sam
+#
+# Sam is a curious classmate, not a tutor. Sam asks, follows up and gets
+# confused in realistic ways, but never says whether an answer is right.
+
+_ACKS = ["Oh, okay.", "Hm, I think I see.", "That helps.", "Okay, that makes sense so far.", "Got it, I think."]
+_MORE = [
+    "Can you say a bit more? I don't quite follow yet.",
+    "Wait, can you explain that a different way?",
+    "Sorry, I'm still fuzzy on that part. What do you mean?",
+]
+_DONE = "I think I actually get it now. Thanks for explaining! You can end the session whenever you're ready."
+
+
+def sam_open(ctx):
+    """Sam's first message and the starting state."""
+    state = {"i": 0, "followed": [], "probed": [], "done": False}
+    q = ctx["questions"][0]
+    return {"text": q[2], "target": q[0], "state": state}
+
+
+def _misconception_hit(ctx, text):
+    for m in ctx["misconceptions"]:
+        for pat in m["patterns"]:
+            if re.search(pat, text, re.I):
+                return m
+    return None
+
+
+def sam_reply(ctx, state, answer):
+    """Sam's next message after the student's answer."""
+    qs = ctx["questions"]
+    if state.get("done"):
+        return {"text": "I'm good! Hit End & see feedback when you're ready.", "target": "", "state": state}
+
+    i = state["i"]
+    target = qs[i][0]
+
+    miss = _misconception_hit(ctx, answer)
+    if miss and miss["key"] not in state["probed"]:
+        state["probed"].append(miss["key"])
+        return {"text": miss["probe"], "target": target, "state": state}
+
+    if len(answer.split()) < 6 and target not in state["followed"]:
+        state["followed"].append(target)
+        return {"text": _MORE[len(state["followed"]) % len(_MORE)], "target": target, "state": state}
+
+    if i + 1 >= len(qs):
+        state["done"] = True
+        return {"text": _DONE, "target": "", "state": state}
+
+    state["i"] = i + 1
+    nq = qs[i + 1]
+    ack = _ACKS[i % len(_ACKS)]
+    return {"text": f"{ack} {nq[2]}", "target": nq[0], "state": state}
+
+
+def hint(ctx, state):
+    """A nudge from the student's own materials for the current question."""
+    qs = ctx["questions"]
+    target = qs[min(state.get("i", 0), len(qs) - 1)][0]
+    phrases = ctx["aliases"] + [w for group in ctx["comprehension"] for w in group]
+    for material_id, page, text in ctx["pages"]:
+        s = best_sentence(text, phrases, min_words=6)
+        if s:
+            name = ctx["source"]["material"] or "your materials"
+            return {"text": f"Your materials say: \u201c{clip(s, 240)}\u201d Try putting that in your own words.", "target": target, "page": page, "material": name}
+    if ctx["summary"]:
+        return {"text": f"Start from the core idea: {ctx['summary']}", "target": target, "page": None, "material": ""}
+    return {"text": "Start with what it is, then give Sam an example.", "target": target, "page": None, "material": ""}

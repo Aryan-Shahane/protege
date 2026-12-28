@@ -1,0 +1,50 @@
+"""Everything the AI needs to know about one concept.
+
+Builds the same context for Sam, the evaluator and explanations, whether
+the concept comes from a curated pack or from the generic extractor.
+"""
+from sqlmodel import Session
+
+from materials import course_pages
+from models import Concept, Material
+from packs import pack_concept
+
+
+def _generic_questions(name: str):
+    return [
+        ("define", "Define it in your own words", f"What is {name}, in your own words?"),
+        ("distinguish", "Tell it apart from a common mix-up", f"What do people usually get wrong about {name}?"),
+        ("apply", "Use it in a new, real example", f"Can you give me a real example of {name}?"),
+        ("whatif", "What changes, and why", f"If one part of {name} changed, what would happen? Walk me through why."),
+        ("transfer", "Where else it shows up", f"Where else would {name} show up, outside this class?"),
+    ]
+
+
+def concept_context(session: Session, concept: Concept) -> dict:
+    pc = pack_concept(concept.pack_key, concept.key) if concept.pack_key else None
+    keywords = [k for k in concept.keywords.split(",") if k]
+    source_name = ""
+    if concept.source_material_id:
+        m = session.get(Material, concept.source_material_id)
+        source_name = m.filename if m else ""
+
+    ctx = {
+        "concept_id": concept.id,
+        "name": concept.name,
+        "summary": concept.summary,
+        "from_pack": bool(pc),
+        "aliases": pc["aliases"] if pc else [concept.name.lower()],
+        "questions": pc["questions"] if pc else _generic_questions(concept.name),
+        "misconceptions": pc["misconceptions"] if pc else [],
+        "comprehension": pc["comprehension"] if pc else [[k] for k in keywords[:4]] or [[concept.name.lower()]],
+        "application": pc["application"] if pc else keywords,
+        "reasoning": pc["reasoning"] if pc else {"right": ["because", "so ", "therefore", "which means", "since"], "wrong": []},
+        "keywords": keywords,
+        "source": {
+            "material": source_name,
+            "page": concept.source_page,
+            "quote": concept.source_quote,
+        },
+        "pages": course_pages(session, concept.course_id),
+    }
+    return ctx

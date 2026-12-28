@@ -15,6 +15,18 @@ class MockAI:
     def extract_concepts(self, pages):
         return mock_ai.extract_concepts(pages)
 
+    def explain(self, ctx):
+        return mock_ai.explain(ctx)
+
+    def sam_open(self, ctx):
+        return mock_ai.sam_open(ctx)
+
+    def sam_reply(self, ctx, state, answer):
+        return mock_ai.sam_reply(ctx, state, answer)
+
+    def hint(self, ctx, state):
+        return mock_ai.hint(ctx, state)
+
 
 class AzureOpenAI:
     name = "azure"
