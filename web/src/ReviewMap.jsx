@@ -35,7 +35,7 @@ export default function ReviewMap() {
   return (
     <main className="page">
       <HeadBar title={<>Review your <span className="acc">map</span></>} meta={`${map.total} concepts · Step 3 of 3`}>
-        <button className="btn btn-ghost" onClick={() => navigate(`/c/${course.id}/upload`)}>Back to files</button>
+        <button className="btn btn-ghost" onClick={() => navigate(`/c/${course.id}/upload`)}>{course.mode === "self" ? "Add notes" : "Back to files"}</button>
         <button
           className="btn btn-primary"
           disabled={!map.total}
@@ -52,7 +52,9 @@ export default function ReviewMap() {
       </HeadBar>
 
       <p className="muted" style={{ marginTop: -8, marginBottom: 24, maxWidth: 680 }}>
-        Concepts are ordered left to right by what builds on what. Rename anything that doesn't match how your course says it, remove what's not on your exam, or add what's missing.
+        Concepts are ordered left to right by what builds on what. {course.mode === "self"
+          ? "Rename anything, remove what you already know, or add what's missing. Add notes or articles any time and your class will teach from them."
+          : "Rename anything that doesn't match how your course says it, remove what's not on your exam, or add what's missing."}
       </p>
       {error && <p className="error" role="alert">{error}</p>}
 

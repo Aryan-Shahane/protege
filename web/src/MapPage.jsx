@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "./api.js";
 import { useCourse } from "./Shell.jsx";
+import { ClassCard } from "./Classroom.jsx";
 import { NextCard } from "./Feedback.jsx";
 import { Dims, HeadBar, Loading, daysUntil } from "./ui.jsx";
 
@@ -97,7 +98,7 @@ export default function MapPage() {
               <p className="mono" style={{ marginTop: 0 }}>Up next</p>
               <p className="h-display" style={{ fontSize: 40 }}>{next.name}</p>
               {next.summary && <p className="serif" style={{ fontSize: 19, lineHeight: 1.3 }}>{next.summary}</p>}
-              <Link className="btn btn-dark" to={`/c/${course.id}/teach?concept=${next.id}`}>Teach Sam <span aria-hidden="true">→</span></Link>
+              <Link className="btn btn-dark" to={`/c/${course.id}/teach?concept=${next.id}`}>Teach the class <span aria-hidden="true">→</span></Link>
             </div>
           ) : (
             <div className="card-accent">
@@ -105,6 +106,7 @@ export default function MapPage() {
               <p className="h2">Every concept on this map is shown. Rechecks will keep it fresh.</p>
             </div>
           )}
+          <ClassCard courseId={course.id} />
           {plan?.rechecks_due?.length > 0 && (
             <div className="card">
               <p className="mono" style={{ marginTop: 0 }}>Rechecks due</p>

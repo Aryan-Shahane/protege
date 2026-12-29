@@ -82,3 +82,21 @@ export function daysUntil(iso) {
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   return Math.round((new Date(y, m - 1, d) - start) / 86400000);
 }
+
+// Practice links for a concept from a starter course. Opens the site in a new tab.
+export function PracticeLinks({ links }) {
+  if (!links?.length) return null;
+  return (
+    <div className="practice-links">
+      <p className="mono" style={{ marginTop: 0 }}>Practice it</p>
+      <ul>
+        {links.map((l) => (
+          <li key={l.url}>
+            <a href={l.url} target="_blank" rel="noopener noreferrer">{l.title}</a> <span className="faint small">{l.site} ↗</span>
+          </li>
+        ))}
+      </ul>
+      <p className="faint small" style={{ marginBottom: 0 }}>Teach the pattern here first, then solve one there.</p>
+    </div>
+  );
+}

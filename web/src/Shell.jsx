@@ -11,9 +11,12 @@ export const useCourse = () => useContext(CourseContext);
 
 const TABS = [
   ["map", "01", "Map"],
-  ["teach", "02", "Teach"],
-  ["feedback", "03", "Feedback"],
-  ["exam", "04", "Exam plan"],
+  ["class", "02", "Class"],
+  ["teach", "03", "Teach"],
+  ["feedback", "04", "Feedback"],
+  ["exam", "05", "Exam plan"],
+  ["calendar", "06", "Calendar"],
+  ["progress", "07", "Progress"],
 ];
 
 function initials(name = "") {
@@ -50,7 +53,7 @@ export default function Shell() {
           {TABS.map(([path, num, label]) => (
             <NavLink key={path} to={`/c/${course.id}/${path}`} className={({ isActive }) => (isActive ? "active" : "")}>
               <span className="num">{num}</span>
-              {label}
+              {path === "exam" && course.mode === "self" ? "Plan" : label}
             </NavLink>
           ))}
         </nav>

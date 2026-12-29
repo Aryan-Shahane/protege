@@ -67,11 +67,11 @@ export default function ConceptPage() {
               <p className="h2">First explain: {c.prereqs.map((p) => p.name).join(", ")}.</p>
             ) : (
               <>
-                <p className="h2" style={{ marginBottom: 18 }}>Explain {c.name} to Sam. Sam will ask about:</p>
+                <p className="h2" style={{ marginBottom: 18 }}>Teach {c.name} to your class. They'll ask about:</p>
                 <ol className="ask-list">
                   {c.questions.map((q) => <li key={q.key}>{q.label}</li>)}
                 </ol>
-                <Link className="btn btn-dark" to={`/c/${course.id}/teach?concept=${c.id}`}>Teach Sam <span aria-hidden="true">→</span></Link>
+                <Link className="btn btn-dark" to={`/c/${course.id}/teach?concept=${c.id}`}>Teach the class <span aria-hidden="true">→</span></Link>
               </>
             )}
           </div>

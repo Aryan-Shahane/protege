@@ -4,6 +4,7 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import { api } from "./api.js";
 import { useCourse } from "./Shell.jsx";
 import ChallengeDialog from "./ChallengeDialog.jsx";
+import { KidChip, useRoster } from "./Classmate.jsx";
 import { Dims, HeadBar, Loading } from "./ui.jsx";
 
 const MARK = { shown: ["Shown", "ok"], partial: ["Partial", "warn"], not_yet: ["Not yet", ""] };
@@ -22,7 +23,7 @@ export function LatestFeedback() {
     <main className="page" style={{ maxWidth: 880 }}>
       <HeadBar title="Feedback" />
       <div className="empty">
-        Feedback appears here after your first teaching session. <Link to={`/c/${course.id}/teach`}>Teach Sam</Link>
+        Feedback appears here after your first teaching session. <Link to={`/c/${course.id}/teach`}>Teach the class</Link>
       </div>
     </main>
   );
@@ -46,6 +47,8 @@ export default function Feedback() {
   const [fb, setFb] = useState(null);
   const [error, setError] = useState("");
   const [challenging, setChallenging] = useState(null);
+  const { roster } = useRoster();
+  const askerOf = (dim) => roster.find((r) => r.dimension === dim);
 
   const load = () => api(`/sessions/${sessionId}/feedback`).then(setFb).catch((e) => setError(e.message));
 
@@ -75,6 +78,12 @@ export default function Feedback() {
                 <span className="mono">{String(i + 1).padStart(2, "0")}</span>
                 <div>
                   <h2 className="h1" style={{ fontSize: 24 }}>{d.name}</h2>
+                  {askerOf(d.key) && (
+                    <div className="row asker-row">
+                      <KidChip student={askerOf(d.key)} size={26} mood={d.mark === "shown" ? "happy" : d.mark === "partial" ? "confused" : "idle"} />
+                      <span className="small muted">{askerOf(d.key).name}{d.mark === "shown" ? " got it" : d.mark === "partial" ? " half gets it" : " is still lost"}</span>
+                    </div>
+                  )}
                   <div className="row" style={{ marginTop: 10, gap: 8 }}>
                     <span className={`chip ${tone}`}>{label}</span>
                     <span className="mono">Confidence · {d.confidence}</span>
@@ -123,7 +132,7 @@ export default function Feedback() {
             <Link className="btn btn-ghost" to={`/c/${course.id}/map`}>Back to map</Link>
           </div>
           <p className="mono" style={{ lineHeight: 1.8 }}>
-            Scored separately from Sam · Rubric {fb.rubric_version}
+            Scored separately from the class · Rubric {fb.rubric_version}
             <br />
             Practice feedback, not a grade
           </p>
