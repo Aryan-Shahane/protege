@@ -9,10 +9,18 @@ def setup(client):
     return h, c, {x["key"]: x["id"] for x in m["concepts"]}
 
 
+def call_next(client, h, r):
+    """Call on the first raised hand, like a teacher picking the next question."""
+    if r.get("hands"):
+        return client.post(f"/api/sessions/{r['id']}/call", json={"student": r["hands"][0]["student"]}, headers=h).json()
+    return r
+
+
 def teach(client, h, concept_id, answers):
     s = client.post(f"/api/concepts/{concept_id}/sessions", json={}, headers=h).json()
     for a in answers:
-        client.post(f"/api/sessions/{s['id']}/messages", json={"text": a}, headers=h)
+        r = client.post(f"/api/sessions/{s['id']}/messages", json={"text": a}, headers=h).json()
+        call_next(client, h, r)
     client.post(f"/api/sessions/{s['id']}/end", headers=h)
     return client.get(f"/api/sessions/{s['id']}/feedback", headers=h).json()
 

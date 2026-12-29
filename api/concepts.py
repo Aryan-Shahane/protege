@@ -90,6 +90,9 @@ def build_map(course_id: int, user: User = Depends(current_user), session: Sessi
     course.map_confirmed = False
     session.add(course)
     session.commit()
+    from pasttests import relink
+
+    relink(session, course_id)
     return map_payload(session, user, course)
 
 

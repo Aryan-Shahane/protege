@@ -7,7 +7,7 @@ evidence and a confidence level.
 import re
 
 from packs import STOCK_CONTEXTS
-from textutil import best_sentence, clip, norm, sentences
+from textutil import PARTLY_COPIED, best_sentence, clip, copied_ratio, norm, own_words, sentences
 
 RUBRIC_VERSION = "mock-1.0"
 
@@ -94,12 +94,18 @@ def transfer(ctx, msgs):
 
 def evaluate(ctx, messages):
     """Returns {"dims": {C, A, R, T: {...}}, "misconceptions": [...], "rubric_version"}."""
+    own, copied_any = _own_words_only(ctx, messages)
     dims = {
-        "C": comprehension(ctx, messages),
-        "A": application(ctx, messages),
-        "R": reasoning(ctx, messages),
-        "T": transfer(ctx, messages),
+        "C": comprehension(ctx, own),
+        "A": application(ctx, own),
+        "R": reasoning(ctx, own),
+        "T": transfer(ctx, own),
     }
+    if copied_any:
+        full = {"C": comprehension(ctx, messages), "A": application(ctx, messages), "R": reasoning(ctx, messages), "T": transfer(ctx, messages)}
+        for d in dims:
+            if _RANK[dims[d]["mark"]] < _RANK[full[d]["mark"]]:
+                dims[d]["rationale"] += " Parts you copied word for word from your notes weren't counted: say them in your own words."
     found = []
     for m in messages:
         if m["role"] != "student":
@@ -110,6 +116,23 @@ def evaluate(ctx, messages):
             if any(re.search(p, m["text"], re.I) for p in mc["patterns"]):
                 found.append({"key": mc["key"], "label": mc["label"], "evidence": clip(m["text"], 200)})
     return {"dims": dims, "misconceptions": found, "rubric_version": RUBRIC_VERSION}
+
+
+# Which answers each dimension is scored from.
+_SCORED_FROM = {"C": ("define", "distinguish"), "A": ("apply",), "R": ("whatif",), "T": ("apply", "transfer")}
+
+
+def _own_words_only(ctx, messages):
+    """Reading your notes back isn't explaining them: answers that are partly
+    copied are scored on the words you wrote yourself."""
+    sources = [t for _, _, t in ctx.get("pages", [])]
+    out, copied_any = [], False
+    for m in messages:
+        if m["role"] == "student" and sources and copied_ratio(m["text"], sources) >= PARTLY_COPIED:
+            copied_any = True
+            m = dict(m, text=own_words(m["text"], sources))
+        out.append(m)
+    return out, copied_any
 
 
 # ---------------------------------------------------------------- second check (F11)

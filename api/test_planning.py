@@ -4,7 +4,7 @@ from sqlmodel import Session, select
 
 import db as dbmod
 from models import Recheck
-from test_feedback import GOOD_SD, setup, teach
+from test_feedback import GOOD_SD, call_next, setup, teach
 
 
 def test_next_step_targets_weakest_dimension_then_moves_on(client):
@@ -37,7 +37,8 @@ def test_recheck_scheduled_due_and_passed(client):
     s = client.post(f"/api/concepts/{sd}/sessions", json={"kind": "recheck"}, headers=h).json()
     assert len(s["progress"]) == 2  # a recheck is short
     for a in [GOOD_SD[0], GOOD_SD[2]]:
-        client.post(f"/api/sessions/{s['id']}/messages", json={"text": a}, headers=h)
+        r = client.post(f"/api/sessions/{s['id']}/messages", json={"text": a}, headers=h).json()
+        call_next(client, h, r)
     client.post(f"/api/sessions/{s['id']}/end", headers=h)
     client.get(f"/api/sessions/{s['id']}/feedback", headers=h)
 

@@ -11,7 +11,12 @@ import courses
 import feedback
 import planner
 import challenges
+import pasttests
+import professor
+import starters
+import studytools
 import plans
+import classroom
 import materials
 import sessions
 from db import init_db
@@ -42,6 +47,11 @@ app.include_router(feedback.router)
 app.include_router(planner.router)
 app.include_router(challenges.router)
 app.include_router(plans.router)
+app.include_router(classroom.router)
+app.include_router(professor.router)
+app.include_router(pasttests.router)
+app.include_router(starters.router)
+app.include_router(studytools.router)
 
 
 @app.get("/api/health")

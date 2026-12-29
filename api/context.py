@@ -43,7 +43,9 @@ def concept_context(session: Session, concept: Concept, kind: str = "teach") -> 
         "application": pc["application"] if pc else keywords,
         "reasoning": pc["reasoning"] if pc else {"right": ["because", "so ", "therefore", "which means", "since"], "wrong": []},
         "keywords": keywords,
+        "links": list(pc.get("links", [])) if pc else [],
         "source": {
+            "material_id": concept.source_material_id,
             "material": source_name,
             "page": concept.source_page,
             "quote": concept.source_quote,
@@ -57,3 +59,22 @@ def _for_kind(questions, kind):
     if kind != "recheck":
         return questions
     return [q for q in questions if q[0] in RECHECK_QUESTIONS]
+
+
+def for_session(ctx: dict, state: dict, names: dict | None = None) -> dict:
+    """Add what's specific to one class: a mix-up a student reads back from
+    their notes (right after the opening question) and a debate between two
+    students (before the last question)."""
+    names = names or {}
+    m = state.get("settle")
+    if m and not any(q[0] == "settle" for q in ctx["questions"]):
+        where = "earlier" if m.get("same") else f"when we did {m['concept']}"
+        text = f"Wait, I wrote this down {where}: \u201c{m['label']}.\u201d That's right, isn't it?"
+        ctx["questions"] = ctx["questions"][:1] + [("settle", "Settle a mix-up from the class's notes", text)] + ctx["questions"][1:]
+    d = state.get("debate")
+    if d and not any(q[0] == "debate" for q in ctx["questions"]):
+        claimer = names.get(d["claimer"], d["claimer"].capitalize())
+        text = f"{claimer} thinks \u201c{d['label']}.\u201d I say that's wrong. Who's right, and why?"
+        ctx["questions"] = ctx["questions"][:-1] + [("debate", "Settle a debate between classmates", text)] + ctx["questions"][-1:]
+    ctx["names"] = names
+    return ctx

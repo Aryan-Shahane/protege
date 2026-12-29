@@ -36,7 +36,11 @@ def test_sam_asks_follows_up_probes_and_finishes(client):
     assert client.post(f"/api/concepts/{cid}/sessions", json={}, headers=h).json()["id"] == s["id"]
 
     sid = s["id"]
-    say = lambda t: client.post(f"/api/sessions/{sid}/messages", json={"text": t}, headers=h).json()
+    def say(t):
+        r = client.post(f"/api/sessions/{sid}/messages", json={"text": t}, headers=h).json()
+        if r["hands"]:  # call on the first raised hand
+            r = client.post(f"/api/sessions/{sid}/call", json={"student": r["hands"][0]["student"]}, headers=h).json()
+        return r
 
     r = say("A statistic.")  # too short: Sam asks for more, stays on the same question
     assert r["progress"][0]["status"] == "current" and r["messages"][-1]["role"] == "sam"
@@ -51,10 +55,11 @@ def test_sam_asks_follows_up_probes_and_finishes(client):
         "No, one sample is just data. The sampling distribution is what you'd get repeating the sampling many times.",
         "Average commute times: survey 50 commuters many times and look at how the sample mean varies.",
         "It gets narrower, with less spread, because averages of bigger samples vary less.",
+        "No, that's wrong. One sample is just data; the sampling distribution comes from repeating the sampling many times.",  # Wren and Rafa's debate
         "To judge if a result is surprising we compare it to how the statistic varies under the null.",
     ]:
         r = say(text)
-    assert r["sam_done"] is True and r["asked"] == 5
+    assert r["sam_done"] is True and r["asked"] == 6
 
     hint = client.post(f"/api/sessions/{sid}/hint", headers=h).json()
     assert hint["messages"][-1]["role"] == "hint"

@@ -8,6 +8,7 @@ import os
 
 import mock_ai
 import mock_eval
+import mock_professor
 
 
 class MockAI:
@@ -28,11 +29,20 @@ class MockAI:
     def hint(self, ctx, state):
         return mock_ai.hint(ctx, state)
 
+    def sam_call(self, ctx, state, idx):
+        return mock_ai.sam_call(ctx, state, idx)
+
     def evaluate(self, ctx, messages):
         return mock_eval.evaluate(ctx, messages)
 
     def second_check(self, ctx, messages, dimension, current_mark):
         return mock_eval.second_check(ctx, messages, dimension, current_mark)
+
+    def lecture(self, ctx):
+        return mock_professor.lecture(ctx)
+
+    def answer_question(self, ctx, text):
+        return mock_professor.answer_question(ctx, text)
 
 
 class AzureOpenAI:

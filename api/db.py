@@ -22,6 +22,29 @@ def init_db() -> None:
     import models  # noqa: F401
 
     SQLModel.metadata.create_all(engine)
+    _add_missing_columns()
+
+
+# Columns added after a table first shipped. create_all doesn't alter existing
+# tables, so add them here (Alembic migrations replace this on Postgres).
+_LATER_COLUMNS = {
+    "material": {"role": "VARCHAR NOT NULL DEFAULT 'slides'"},
+    "course": {"mode": "VARCHAR NOT NULL DEFAULT 'class'"},
+}
+
+
+def _add_missing_columns() -> None:
+    from sqlalchemy import inspect, text
+
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table, cols in _LATER_COLUMNS.items():
+            if not insp.has_table(table):
+                continue
+            have = {c["name"] for c in insp.get_columns(table)}
+            for name, ddl in cols.items():
+                if name not in have:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
 
 
 def get_session():
