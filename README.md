@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" alt="protégé logo" width="420"></p>
+
 # protégé
 
 **Learn it by teaching it.** protégé is a study app where you prove you understand something by teaching it to a class of AI students. Bring the materials from a course you're taking, or pick something to learn with no class at all, like coding interview prep. Your classmates ask the questions a curious classmate would, and a separate evaluator shows you, with quotes from your own explanations, what you've really got and what you don't yet.
